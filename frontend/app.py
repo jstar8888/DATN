@@ -4,9 +4,11 @@ from pathlib import Path
 
 import requests
 import streamlit as st
+from api_client import action_in_progress
 from views.lead_view import render_lead_view
 from views.member_view import render_member_view
 from views.pm_view import render_pm_view
+from ui_actions import action_button, action_form_submit_button
 
 API_BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
 AUTH_API_URL = f"{API_BASE_URL}/api/auth"
@@ -15,20 +17,21 @@ ACCOUNT_ROLE_KEYS = {"Project Manager (PM)": "Projecrt Manager"}
 
 
 def call_auth_api(method, path, **kwargs):
-    try:
-        response = requests.request(
-            method, f"{AUTH_API_URL}{path}", timeout=15, **kwargs
-        )
-    except requests.RequestException as exc:
-        raise RuntimeError(f"Không thể kết nối tới Backend API: {exc}") from exc
-
-    if not response.ok:
+    with action_in_progress():
         try:
-            detail = response.json().get("detail", response.text)
-        except ValueError:
-            detail = response.text
-        raise RuntimeError(str(detail))
-    return response
+            response = requests.request(
+                method, f"{AUTH_API_URL}{path}", timeout=15, **kwargs
+            )
+        except requests.RequestException as exc:
+            raise RuntimeError(f"Không thể kết nối tới Backend API: {exc}") from exc
+
+        if not response.ok:
+            try:
+                detail = response.json().get("detail", response.text)
+            except ValueError:
+                detail = response.text
+            raise RuntimeError(str(detail))
+        return response
 
 
 def load_accounts(role):
@@ -131,7 +134,7 @@ if (
                 """,
                 unsafe_allow_html=True
             )
-            if st.button("Chọn Member", use_container_width=True, type="primary"):
+            if action_button("Chọn Member", use_container_width=True, type="primary"):
                 st.session_state.logging_in_role = "Member"
                 st.rerun()
 
@@ -145,7 +148,7 @@ if (
                 """,
                 unsafe_allow_html=True
             )
-            if st.button("Chọn Team Lead", use_container_width=True, type="primary"):
+            if action_button("Chọn Team Lead", use_container_width=True, type="primary"):
                 st.session_state.logging_in_role = "Team Lead"
                 st.rerun()
 
@@ -159,7 +162,7 @@ if (
                 """,
                 unsafe_allow_html=True
             )
-            if st.button("Chọn PM", use_container_width=True, type="primary"):
+            if action_button("Chọn PM", use_container_width=True, type="primary"):
                 st.session_state.logging_in_role = "Project Manager (PM)"
                 st.rerun()
 
@@ -188,7 +191,7 @@ elif (
 
         if not employee_names:
             st.warning("Không tìm thấy tài khoản nào phù hợp.")
-            if st.button("Quay lại", use_container_width=True):
+            if action_button("Quay lại", use_container_width=True):
                 st.session_state.logging_in_role = None
                 st.rerun()
         else:
@@ -203,13 +206,13 @@ elif (
                 st.markdown("<br>", unsafe_allow_html=True)
                 col_submit, col_back = st.columns(2)
                 with col_submit:
-                    submitted = st.form_submit_button(
+                    submitted = action_form_submit_button(
                         "Đăng nhập",
                         use_container_width=True,
                         type="primary",
                     )
                 with col_back:
-                    back = st.form_submit_button(
+                    back = action_form_submit_button(
                         "Quay lại", use_container_width=True
                     )
 
@@ -265,7 +268,7 @@ else:
         st.info(f"Xin chào: **{user_info['name']}** \n\n Quyền: **{role}**")
 
         st.markdown("---")
-        if st.button("🚪 Đăng xuất / Đổi tài khoản", use_container_width=True):
+        if action_button("🚪 Đăng xuất / Đổi tài khoản", use_container_width=True):
             logout()
 
     # Điều hướng view tương ứng

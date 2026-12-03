@@ -98,7 +98,7 @@ def _read_config() -> dict[str, Any]:
         or not 0 <= temperature <= 2
         for temperature in temperatures.values()
     ):
-        raise RuntimeError("Temperature phải nằm trong khoảng từ 0 đến 2.")
+        raise RuntimeError("Temperature phải nằm trong khoảng từ 0 đến 1.")
 
     rag_search = config.get("rag_search", DEFAULT_RAG_SEARCH_SETTINGS)
     if (

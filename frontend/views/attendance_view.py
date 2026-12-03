@@ -2,6 +2,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 import streamlit as st
 from api_client import API_BASE_URL, authenticated_request
+from ui_actions import action_button
 
 API_SHEET_ATTENDANCE_URL = f"{API_BASE_URL}/api/sheet-attendance"
 VIETNAM_TIMEZONE = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -61,19 +62,19 @@ def render_attendance_view(state_prefix: str = ""):
                 "Không thể kiểm tra trạng thái chấm công: "
                 f"{st.session_state.get(error_key, 'Lỗi không xác định.')}"
             )
-            if st.button("🔄 Thử kiểm tra lại", key=f"{state_prefix}check_again"):
+            if action_button("🔄 Thử kiểm tra lại", key=f"{state_prefix}check_again"):
                 del st.session_state[state_key]
                 st.rerun()
 
         elif current_state == "no_sheet":
             st.error("⚠️ Hôm nay chưa có bảng chấm công trên hệ thống. Vui lòng liên hệ quản lý để khởi tạo!")
-            if st.button("🔄 Kiểm tra lại", key=f"{state_prefix}check_again"):
+            if action_button("🔄 Kiểm tra lại", key=f"{state_prefix}check_again"):
                 del st.session_state[state_key]
                 st.rerun()
 
         # 2. Trường hợp ĐÃ CÓ SHEET nhưng CHƯA CHECK-IN
         elif current_state == "not_checked_in":
-            if st.button(
+            if action_button(
                 "📍 Check-in Ngay",
                 use_container_width=True,
                 type="primary",
@@ -102,7 +103,7 @@ def render_attendance_view(state_prefix: str = ""):
         # 3. Trường hợp ĐÃ CHECK-IN nhưng CHƯA CHECK-OUT
         elif current_state == "not_checked_out":
             st.info(f"⏰ Đã check-in lúc: **{st.session_state.get(check_in_key, 'N/A')}**")
-            if st.button(
+            if action_button(
                 "🛑 Check-out Ngay",
                 use_container_width=True,
                 type="secondary",
@@ -131,7 +132,7 @@ def render_attendance_view(state_prefix: str = ""):
         # 4. Trường hợp ĐÃ HOÀN THÀNH
         elif current_state == "completed":
             st.success("🎉 Bạn đã hoàn thành chấm công cho ngày hôm nay!")
-            if st.button(
+            if action_button(
                 "🔄 Làm mới trạng thái",
                 key=f"{state_prefix}attendance_reset",
                 use_container_width=True

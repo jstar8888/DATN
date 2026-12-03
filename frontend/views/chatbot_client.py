@@ -5,12 +5,22 @@ from uuid import uuid4
 import requests
 import streamlit as st
 
-from api_client import API_BASE_URL as BACKEND_BASE_URL, authenticated_request
+from api_client import (
+    API_BASE_URL as BACKEND_BASE_URL,
+    action_in_progress,
+    authenticated_request,
+)
+from ui_actions import action_button, action_chat_input
 
 API_BASE_URL = f"{BACKEND_BASE_URL}/api/agent"
 
 
 def ask_chatbot(question: str, chat_id: str) -> dict:
+  with action_in_progress():
+    return _ask_chatbot(question, chat_id)
+
+
+def _ask_chatbot(question: str, chat_id: str) -> dict:
   response = authenticated_request(
       "POST",
       f"{API_BASE_URL}/chatbot",
@@ -92,7 +102,7 @@ def render_chatbot(
 
   new_chat_col, history_col = st.columns([1, 3])
   with new_chat_col:
-    if st.button(
+    if action_button(
         "＋ Đoạn chat mới",
         key=f"{state_prefix}_new_chat",
         use_container_width=True,
@@ -140,7 +150,7 @@ def render_chatbot(
     with st.chat_message(message["role"]):
       st.markdown(message["content"])
 
-  prompt = st.chat_input(input_placeholder)
+  prompt = action_chat_input(input_placeholder)
   if prompt:
     st.session_state[messages_key].append(
         {"role": "user", "content": prompt}

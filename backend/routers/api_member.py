@@ -27,10 +27,6 @@ class TaskUpdatePayload(BaseModel):
     note: Optional[str] = Field(None, description="Ghi chú liên quan đến Task")
 
 
-class AuthenticatedOvertimeCreate(OvertimeCreate):
-    employee_id: Optional[str] = None
-
-
 class AuthenticatedLeaveRequestCreate(LeaveRequestCreate):
     employee_id: Optional[str] = None
 
@@ -191,15 +187,16 @@ def create_leave_request(
 # ==========================================
 @router.post("/overtime", response_model=OvertimeResponse)
 def create_overtime_request(
-    overtime: AuthenticatedOvertimeCreate,
+    overtime: OvertimeCreate,
     employee: Dict = Depends(require_role("Member")),
 ):
     """
     Tạo mới một đơn xin làm thêm giờ (OT) cho nhân viên[cite: 1].
     """
     try:
-        data = overtime.dict()
+        data = overtime.model_dump(mode="json")
         data["employee_id"] = employee["employee_id"]
+        data["status"] = "Chờ duyệt"
 
         if data.get("project_id") or data.get("task_id"):
             assigned_tasks = db.select(
@@ -237,10 +234,6 @@ def create_overtime_request(
                     detail="Bạn chỉ có thể chọn dự án có task được phân công cho mình.",
                 )
 
-        # Trạng thái mặc định khi mới tạo là 'Chờ duyệt'
-        if not data.get("status"):
-            data["status"] = "Chờ duyệt"
-            
         result = db.insert("overtime", data)
         if not result:
             raise HTTPException(status_code=400, detail="Không thể tạo đơn làm thêm giờ")

@@ -3,6 +3,7 @@ from datetime import date
 import streamlit as st
 
 from api_client import API_BASE_URL as BACKEND_BASE_URL, authenticated_request
+from ui_actions import action_form_submit_button
 
 BEHAVIOR_TYPES = ["Lỗi nhiệm vụ", "Lỗi trách nhiệm", "Lỗi nội quy"]
 
@@ -141,7 +142,7 @@ def render_behavior_view(role: str):
         behavior_type = st.selectbox("Loại vi phạm", BEHAVIOR_TYPES)
         description = st.text_area("Mô tả chi tiết")
         note = st.text_area("Ghi chú bổ sung (không bắt buộc)")
-        submitted = st.form_submit_button("Lưu vi phạm", type="primary")
+        submitted = action_form_submit_button("Lưu vi phạm", type="primary")
 
     if submitted:
         if not description.strip():

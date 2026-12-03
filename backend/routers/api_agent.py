@@ -34,7 +34,7 @@ class ChatbotRequest(BaseModel):
 
 class RequestEvaluationRequest(BaseModel):
   request_type: Literal["OT", "LEAVE_REQUEST"]
-  request_id: str = Field(..., min_length=1)
+  request_id: int = Field(..., ge=1)
 
 
 def _get_pending_request_for_leader(
@@ -43,16 +43,9 @@ def _get_pending_request_for_leader(
 ) -> dict[str, Any]:
   if payload.request_type == "OT":
     table, id_column = "overtime", "ot_id"
-    request_id: str | int = payload.request_id
   else:
     table, id_column = "leave_request", "leave_id"
-    try:
-      request_id = int(payload.request_id)
-    except ValueError as exc:
-      raise HTTPException(
-          status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-          detail="Mã đơn nghỉ phép phải là số nguyên.",
-      ) from exc
+  request_id = payload.request_id
 
   leader_position = employee.get("position")
   if not leader_position:

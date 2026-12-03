@@ -6,6 +6,11 @@ from api_client import (
     API_BASE_URL as BACKEND_BASE_URL,
     authenticated_request,
 )
+from ui_actions import (
+    action_button,
+    action_form_submit_button,
+    sidebar_action_button,
+)
 from views.attendance_view import render_attendance_view
 from views.behavior_view import render_behavior_view
 from views.task_detail_view import render_task_detail
@@ -24,7 +29,7 @@ def _render_request_evaluation(request_key: str):
 
   if evaluation.get("error"):
     st.error(evaluation["error"])
-    if st.button("Thử phân tích lại", key="retry_request_evaluation"):
+    if action_button("Thử phân tích lại", key="retry_request_evaluation"):
       st.session_state.pop("lead_request_evaluation", None)
       st.rerun()
     return
@@ -94,7 +99,7 @@ def render_lead_view():
   ]
 
   for label, val in lead_menu_options:
-    if st.sidebar.button(
+    if sidebar_action_button(
         label, width="stretch", key=f"lead_btn_{val}"
     ):
       st.session_state.lead_menu = val
@@ -182,7 +187,7 @@ def render_lead_view():
         selected_proj_to_view = st.selectbox("Chọn Mã Dự Án để xem chi tiết", options=["-- Chọn dự án --"] + project_ids)
         
         if selected_proj_to_view != "-- Chọn dự án --":
-          if st.button("Xem Chi Tiết Dự Án Này", type="primary"):
+          if action_button("Xem Chi Tiết Dự Án Này", type="primary"):
             st.session_state.selected_project_detail = selected_proj_to_view
             st.session_state.lead_task_subview = "list"
             st.rerun()
@@ -194,7 +199,7 @@ def render_lead_view():
       proj_id = st.session_state.selected_project_detail
 
       # Nút quay lại danh sách dự án chung
-      if st.button("⬅️ Quay lại danh sách Dự án"):
+      if action_button("⬅️ Quay lại danh sách Dự án"):
         st.session_state.selected_project_detail = None
         st.session_state.lead_task_subview = "list"
         st.rerun()
@@ -226,7 +231,7 @@ def render_lead_view():
         st.markdown("### 📋 Danh sách Task liên quan trong Dự án")
         
         # Nút chuyển sang form tạo mới task
-        if st.button("➕ Thêm mới Task", type="primary"):
+        if action_button("➕ Thêm mới Task", type="primary"):
           st.session_state.lead_task_subview = "create_task"
           st.rerun()
 
@@ -252,7 +257,7 @@ def render_lead_view():
               ),
               key=f"lead_task_detail_select_{proj_id}",
           )
-          if st.button(
+          if action_button(
               "Xem chi tiết task",
               key=f"lead_task_detail_button_{proj_id}",
           ):
@@ -263,7 +268,7 @@ def render_lead_view():
           st.info("Không có dữ liệu.")
 
       elif st.session_state.lead_task_subview == "create_task":
-        if st.button("⬅️ Quay lại danh sách Task"):
+        if action_button("⬅️ Quay lại danh sách Task"):
           st.session_state.lead_task_subview = "list"
           st.rerun()
 
@@ -319,7 +324,7 @@ def render_lead_view():
             end_d = st.date_input("Ngày kết thúc / deadline")
             est_hours = st.number_input("Số giờ dự kiến", value=8.0)
 
-          if st.form_submit_button("Tạo Task Mới", type="primary"):
+          if action_form_submit_button("Tạo Task Mới", type="primary"):
             if task_name_input.strip() and assignee_input:
               payload = {
                   "task_id": task_id_input,
@@ -351,7 +356,7 @@ def render_lead_view():
               st.warning("Vui lòng điền tên task và chọn member thực hiện!")
 
       elif st.session_state.lead_task_subview == "task_detail":
-        if st.button("⬅️ Quay lại danh sách Task"):
+        if action_button("⬅️ Quay lại danh sách Task"):
           st.session_state.lead_task_subview = "list"
           st.rerun()
 
@@ -417,7 +422,7 @@ def render_lead_view():
           else f"leave-requests/{request_id}"
       )
 
-      if st.button("← Quay lại danh sách", key="back_to_pending_requests"):
+      if action_button("← Quay lại danh sách", key="back_to_pending_requests"):
         st.session_state.pop("selected_lead_request", None)
         st.session_state.pop("lead_request_evaluation", None)
         st.rerun()
@@ -433,7 +438,7 @@ def render_lead_view():
               f"{API_AGENT_BASE_URL}/request-evaluations",
               json={
                   "request_type": request_type,
-                  "request_id": str(request_id),
+                  "request_id": request_id,
               },
           )
           evaluation = {
@@ -449,7 +454,7 @@ def render_lead_view():
 
       if evaluation.get("error"):
         st.error(evaluation["error"])
-        if st.button("Thử phân tích lại", key="retry_request_evaluation"):
+        if action_button("Thử phân tích lại", key="retry_request_evaluation"):
           st.session_state.pop("lead_request_evaluation", None)
           st.rerun()
       else:
@@ -458,7 +463,7 @@ def render_lead_view():
       st.markdown("---")
       approve_column, reject_column = st.columns(2)
       with approve_column:
-        if st.button(
+        if action_button(
             "Chấp nhận",
             key="approve_selected_request",
             type="primary",
@@ -476,7 +481,7 @@ def render_lead_view():
           except Exception as exc:
             st.error(f"Không thể chấp nhận đơn: {exc}")
       with reject_column:
-        if st.button("Từ chối", key="reject_selected_request"):
+        if action_button("Từ chối", key="reject_selected_request"):
           try:
             authenticated_request(
                 "PATCH",
@@ -522,7 +527,7 @@ def render_lead_view():
                 f"**Số giờ OT:** {ot.get('ot_hours')}h"
             )
             st.write(f"**Lý do:** {ot.get('reason') or 'Không có'}")
-            if st.button(
+            if action_button(
                 "Chi tiết",
                 key=f"detail_ot_{ot.get('ot_id')}",
             ):
@@ -548,7 +553,7 @@ def render_lead_view():
                 f"**Trở lại:** {leave.get('return_period')}"
             )
             st.write(f"**Lý do:** {leave.get('reason') or 'Không có'}")
-            if st.button(
+            if action_button(
                 "Chi tiết",
                 key=f"detail_leave_{leave.get('leave_id')}",
             ):

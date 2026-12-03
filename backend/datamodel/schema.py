@@ -1,6 +1,6 @@
 from datetime import date, datetime, time
 from typing import List, Literal, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 # ==========================================
@@ -101,7 +101,7 @@ class AttendanceCreate(AttendanceBase):
 
 
 class AttendanceResponse(AttendanceBase):
-    attendance_id: Optional[str] = Field(None, description="Mã định danh bản ghi chấm công")
+    attendance_id: Optional[int] = Field(None, description="Mã định danh bản ghi chấm công")
 
     class Config:
         from_attributes = True
@@ -110,6 +110,10 @@ class AttendanceResponse(AttendanceBase):
 # ==========================================
 # 5. BẢNG OVERTIME - OT (overtime)
 # ==========================================
+OvertimeStatus = Literal["Chờ duyệt", "Đã duyệt", "Từ chối"]
+OvertimeDecision = Literal["Đã duyệt", "Từ chối"]
+
+
 class OvertimeBase(BaseModel):
     employee_id: str = Field(..., description="Mã nhân viên thực hiện hoặc yêu cầu OT")
     ot_date: date = Field(..., description="Ngày ghi nhận hoặc thực hiện OT")
@@ -118,12 +122,19 @@ class OvertimeBase(BaseModel):
     reason: str = Field(..., description="Lý do thực hiện OT")
     ot_hours: float = Field(..., description="Số giờ làm thêm")
     kpi_bonus: Optional[float] = Field(None, description="Thông tin cộng KPI liên quan đến OT")
-    status: str = Field(..., description="Trạng thái OT (Chờ duyệt, Đã duyệt, Từ chối)")
+    status: OvertimeStatus = Field(..., description="Trạng thái OT (Chờ duyệt, Đã duyệt, Từ chối)")
     note: Optional[str] = Field(None, description="Ghi chú về OT")
 
 
-class OvertimeCreate(OvertimeBase):
-    pass
+class OvertimeCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ot_date: date = Field(..., description="Ngày ghi nhận hoặc thực hiện OT")
+    project_id: Optional[str] = Field(None, description="Mã dự án liên quan đến OT")
+    task_id: Optional[str] = Field(None, description="Mã Task liên quan đến OT")
+    reason: str = Field(..., description="Lý do thực hiện OT")
+    ot_hours: float = Field(..., description="Số giờ làm thêm")
+    note: Optional[str] = Field(None, description="Ghi chú về OT")
 
 
 class OvertimeResponse(OvertimeBase):

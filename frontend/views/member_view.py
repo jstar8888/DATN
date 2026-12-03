@@ -5,6 +5,10 @@ from api_client import (
     API_BASE_URL as BACKEND_BASE_URL,
     authenticated_request,
 )
+from ui_actions import (
+    action_form_submit_button,
+    sidebar_action_button,
+)
 from views.attendance_view import render_attendance_view
 from views.chatbot_client import render_chatbot
 
@@ -32,7 +36,7 @@ def render_member_view():
     ]
 
     for label, val in menu_options:
-        if st.sidebar.button(
+        if sidebar_action_button(
             label, width="stretch", key=f"btn_{val}"
         ):
             st.session_state.member_menu = val
@@ -149,7 +153,7 @@ def render_member_view():
                     placeholder="Nhập chi tiết các công việc đã làm hoặc khó khăn gặp phải...",
                 )
 
-                if st.form_submit_button("Lưu cập nhật tiến độ", type="primary"):
+                if action_form_submit_button("Lưu cập nhật tiến độ", type="primary"):
                     payload = {
                         "status": new_status,
                         "progress_percent": float(new_progress),
@@ -250,7 +254,7 @@ def render_member_view():
 
             reason = st.text_area("Lý do làm thêm giờ")
 
-            if st.form_submit_button("Gửi đơn đăng ký OT", type="primary"):
+            if action_form_submit_button("Gửi đơn đăng ký OT", type="primary"):
                 payload = {
                     "ot_date": ot_date.isoformat(),
                     "project_id": (
@@ -265,7 +269,6 @@ def render_member_view():
                     ),
                     "reason": reason,
                     "ot_hours": ot_hours,
-                    "status": "Chờ duyệt",
                     "note": ""
                 }
                 try:
@@ -297,7 +300,7 @@ def render_member_view():
 
             leave_reason = st.text_area("Lý do xin nghỉ (tuỳ chọn)")
 
-            if st.form_submit_button("Gửi đơn nghỉ phép", type="primary"):
+            if action_form_submit_button("Gửi đơn nghỉ phép", type="primary"):
                 leave_start = (leave_date, 0 if leave_shift == "Ca sáng" else 1)
                 return_start = (return_date, 0 if return_shift == "Ca sáng" else 1)
                 if return_start < leave_start:
@@ -335,7 +338,7 @@ def render_member_view():
 
             report_content = st.text_area("Nội dung công việc đã thực hiện trong ngày")
 
-            if st.form_submit_button("Gửi báo cáo công việc", type="primary"):
+            if action_form_submit_button("Gửi báo cáo công việc", type="primary"):
                 if project_id_input.strip() and task_id_input.strip() and report_content.strip():
                     payload = {
                         "report_date": report_date.isoformat(),

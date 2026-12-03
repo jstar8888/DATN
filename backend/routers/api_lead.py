@@ -272,7 +272,7 @@ def get_pending_overtime(
 @router.patch("/overtime/{ot_id}/status", summary="Cập nhật trạng thái cho đơn xin làm ngoài giờ")
 def update_overtime_status(
     ot_id: str = Path(..., description="Mã đơn OT"),
-    status: str = Query(..., description="Trạng thái mới: Đã duyệt hoặc Từ chối"),
+    status: OvertimeDecision = Query(..., description="Trạng thái mới: Đã duyệt hoặc Từ chối"),
     employee: Dict = Depends(get_authenticated_employee),
 ):
     """Chỉ cho phép leader cập nhật đơn OT của member cùng vị trí."""

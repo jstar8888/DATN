@@ -296,13 +296,15 @@ class SQLGraphAgent:
     "đúng ý định từ ngữ cảnh, không tự đoán. Trả về "
     "'-- NEEDS_CLARIFICATION' để hệ thống xử lý riêng.\n"
     "- Chỉ trả về SQL hoặc một trong các marker được quy định trên. "
-    "Tuyệt đối không sinh lời giải thích.\n\n"
-
-    f"Semantic chunks:\n"
-    f"{json.dumps(semantic_context, ensure_ascii=False, indent=2)}\n\n"
-    f"Join blueprint:\n"
-    f"{json.dumps(join_blueprint, ensure_ascii=False, indent=2)}"
+    "Tuyệt đối không sinh lời giải thích."
 )
+    input_content = (
+        f"Câu hỏi của người dùng:\n{user_question}\n\n"
+        "Semantic chunks:\n"
+        f"{json.dumps(semantic_context, ensure_ascii=False, indent=2)}\n\n"
+        "Join blueprint:\n"
+        f"{json.dumps(join_blueprint, ensure_ascii=False, indent=2)}"
+    )
     if run_id:
       global_event_bus.publish_event(
           run_id,
@@ -313,7 +315,10 @@ class SQLGraphAgent:
       )
     try:
       res = self.llm.invoke(
-          [SystemMessage(content=prompt), HumanMessage(content=user_question)]
+          [
+              SystemMessage(content=prompt),
+              HumanMessage(content=input_content),
+          ]
       )
       output = res.content.strip()
       query_start = re.search(r"(?im)^\s*(?:SELECT|WITH)\b", output)

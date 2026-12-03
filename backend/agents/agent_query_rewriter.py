@@ -23,29 +23,24 @@ class QueryRewriterAgent:
             [f"{msg.get('role', 'user')}: {msg.get('content', '')}" for msg in chat_history[-5:]] # Lấy 5 lượt gần nhất
         ) if chat_history else "Không có lịch sử trước đó."
 
-        prompt = f"""
+        prompt = """
 /no_think
 
 Bạn là một Trợ lý chuyên biên dịch câu hỏi (Query Rewriter Agent).
 Nhiệm vụ của bạn là đọc Lịch sử trò chuyện gần đây và Câu hỏi mới nhất của người dùng.
 Hãy viết lại câu hỏi mới thành một CÂU HỎI ĐỘC LẬP, ĐẦY ĐỦ Ý NGHĨA (tự hiểu được mà không cần nhìn lịch sử, thay thế các từ mơ hồ như "nó", "giải thích kĩ hơn", "thế còn anh ấy" thành thực thể cụ thể).
 
-==================================================
-LỊCH SỬ TRÒ CHUYỆN GẦN ĐÂY:
-==================================================
-{formatted_history}
-
-==================================================
-CÂU HỎI MỚI NHẤT:
-==================================================
-{current_question}
-
-==================================================
 QUY TẮC ĐẦU RA:
 ==================================================
 - Chỉ trả về DUY NHẤT một câu hỏi đã được viết lại. 
 - Không giải thích, không thêm định dạng Markdown hay lời chào.
 """
+        content = (
+            "LỊCH SỬ TRÒ CHUYỆN GẦN ĐÂY:\n"
+            f"{formatted_history}\n\n"
+            "CÂU HỎI MỚI NHẤT:\n"
+            f"{current_question}"
+        )
 
         try:
             if run_id:
@@ -60,7 +55,7 @@ QUY TẮC ĐẦU RA:
             res = self.llm.invoke(
                 [
                     SystemMessage(content=prompt),
-                    HumanMessage(content=current_question),
+                    HumanMessage(content=content),
                 ]
             )
             rewritten_question = res.content.strip()

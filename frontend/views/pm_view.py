@@ -8,7 +8,13 @@ import pandas as pd
 from urllib.parse import quote
 from api_client import (
     API_BASE_URL as BACKEND_BASE_URL,
+    action_in_progress,
     authenticated_request,
+)
+from ui_actions import (
+    action_button,
+    action_form_submit_button,
+    sidebar_action_button,
 )
 from views.chatbot_client import render_chatbot
 from views.behavior_view import render_behavior_view
@@ -21,6 +27,11 @@ API_AGENT_BASE_URL = f"{BACKEND_BASE_URL}/api/agent"
 
 
 def _run_portfolio_evaluation() -> dict:
+  with action_in_progress():
+    return _run_portfolio_evaluation_impl()
+
+
+def _run_portfolio_evaluation_impl() -> dict:
   response = authenticated_request(
       "POST", f"{API_AGENT_BASE_URL}/all-projects-evaluations"
   )
@@ -226,7 +237,7 @@ def confirm_complete_project(project_id: str, project_name: str):
   st.warning(f"Bạn có chắc chắn muốn kết thúc dự án **{project_name}** không?")
   confirm_col, cancel_col = st.columns(2)
   with confirm_col:
-    if st.button(
+    if action_button(
         "Xác nhận kết thúc",
         type="primary",
         key=f"confirm_complete_project_{project_id}",
@@ -243,7 +254,7 @@ def confirm_complete_project(project_id: str, project_name: str):
         st.success("Đã cập nhật dự án thành Hoàn thành.")
         st.rerun()
   with cancel_col:
-    if st.button("Hủy", key=f"cancel_complete_project_{project_id}"):
+    if action_button("Hủy", key=f"cancel_complete_project_{project_id}"):
       st.rerun()
 
 
@@ -274,7 +285,7 @@ def render_pm_view():
   ]
 
   for label, val in pm_menu_options:
-    if st.sidebar.button(
+    if sidebar_action_button(
         label, width="stretch", key=f"pm_btn_{val}"
     ):
       st.session_state.pm_menu = val
@@ -300,7 +311,7 @@ def render_pm_view():
       st.subheader("🚀 Quản lý Dự án Doanh nghiệp")
 
       # Nút chuyển sang form thêm mới dự án
-      if st.button("➕ Thêm mới Dự án", type="primary"):
+      if action_button("➕ Thêm mới Dự án", type="primary"):
         st.session_state.pm_project_subview = "create"
         st.rerun()
 
@@ -367,7 +378,7 @@ def render_pm_view():
         selected_proj_to_view = st.selectbox("Chọn Mã Dự Án để xem chi tiết", options=["-- Chọn dự án --"] + project_ids)
         
         if selected_proj_to_view != "-- Chọn dự án --":
-          if st.button("Xem Chi Tiết Dự Án Này", type="primary"):
+          if action_button("Xem Chi Tiết Dự Án Này", type="primary"):
             st.session_state.selected_pm_project = selected_proj_to_view
             st.session_state.selected_pm_task_id = None
             st.session_state.pm_project_subview = "detail"
@@ -377,7 +388,7 @@ def render_pm_view():
 
     # --- MÀN HÌNH 2: THÊM MỚI DỰ ÁN ---
     elif st.session_state.pm_project_subview == "create":
-      if st.button("⬅️ Quay lại danh sách Dự án"):
+      if action_button("⬅️ Quay lại danh sách Dự án"):
         st.session_state.pm_project_subview = "list"
         st.rerun()
 
@@ -422,7 +433,7 @@ def render_pm_view():
             options=list(leader_options.keys())
         )
 
-        submitted = st.form_submit_button("Tạo Dự Án", type="primary")
+        submitted = action_form_submit_button("Tạo Dự Án", type="primary")
         if submitted:
           if proj_name_input.strip():
             payload = {
@@ -454,7 +465,7 @@ def render_pm_view():
     elif st.session_state.pm_project_subview == "detail":
       back_col, action_col = st.columns([5, 1])
       with back_col:
-        if st.button("⬅️ Quay lại danh sách Dự án"):
+        if action_button("⬅️ Quay lại danh sách Dự án"):
           st.session_state.selected_pm_project = None
           st.session_state.selected_pm_task_id = None
           st.session_state.pm_project_subview = "list"
@@ -477,7 +488,7 @@ def render_pm_view():
 
       proj_info = detail_data.get("project", {})
       with action_col:
-        if proj_info.get("status") != "Hoàn thành" and st.button(
+        if proj_info.get("status") != "Hoàn thành" and action_button(
             "Kết thúc dự án",
             type="primary",
             key=f"complete_project_{proj_id}",
@@ -506,7 +517,7 @@ def render_pm_view():
       st.markdown("### 📋 Quản lý Công việc (Task) theo từng Leader")
       selected_task_id = st.session_state.selected_pm_task_id
       if selected_task_id:
-        if st.button(
+        if action_button(
             "⬅️ Quay lại danh sách Task",
             key=f"pm_back_to_tasks_{proj_id}",
         ):
@@ -547,7 +558,7 @@ def render_pm_view():
                     ),
                     key=f"pm_task_detail_select_{proj_id}_{mgr_id}",
                 )
-                if st.button(
+                if action_button(
                     "Xem chi tiết task",
                     key=f"pm_task_detail_button_{proj_id}_{mgr_id}",
                 ):
@@ -592,14 +603,14 @@ def render_pm_view():
         selected_emp_to_view = st.selectbox("Chọn Mã Nhân Viên để xem chi tiết", options=["-- Chọn nhân viên --"] + emp_ids)
 
         if selected_emp_to_view != "-- Chọn nhân viên --":
-          if st.button("Xem Hồ Sơ Nhân Sự Này", type="primary"):
+          if action_button("Xem Hồ Sơ Nhân Sự Này", type="primary"):
             st.session_state.selected_employee_detail = selected_emp_to_view
             st.rerun()
       else:
         st.info("Không có dữ liệu.")
     else:
       emp_id = st.session_state.selected_employee_detail
-      if st.button("⬅️ Quay lại danh sách Nhân viên"):
+      if action_button("⬅️ Quay lại danh sách Nhân viên"):
         st.session_state.selected_employee_detail = None
         st.rerun()
 
@@ -674,7 +685,7 @@ def render_pm_view():
   elif menu == "📊 AI-Agent Tổng hợp Tiến độ":
     st.subheader("📊 AI-Agent Tổng hợp & Phân tích Tiến độ Toàn cục")
     evaluation_result = st.session_state.get("portfolio_evaluation_result")
-    if st.button(
+    if action_button(
         "Chạy phân tích danh mục dự án"
         if not evaluation_result
         else "Chạy lại phân tích",
@@ -711,7 +722,7 @@ def render_pm_view():
     )
     if uploaded_file is not None:
       st.info(f"Đã chọn file: {uploaded_file.name}")
-      if st.button("Xử lý Chunking & Vector hóa vào Supabase", type="primary"):
+      if action_button("Xử lý Chunking & Vector hóa vào Supabase", type="primary"):
         try:
           files = {
               "file": (
@@ -760,7 +771,7 @@ def render_pm_view():
                 f"{document['system_level']}"
             ),
         )
-        if st.button("Tải các chunk của tài liệu"):
+        if action_button("Tải các chunk của tài liệu"):
           document_name = selected_document["document_name"]
           chunks_response = authenticated_request(
               "GET",
@@ -836,7 +847,7 @@ def render_pm_view():
           is_editing = st.session_state.get(edit_state_key, False)
 
           st.markdown(f"#### `{table_name}`")
-          if st.button(
+          if action_button(
               "Hủy chỉnh sửa" if is_editing else "Chỉnh sửa",
               key=f"pm_semantic_edit_{table_key}",
           ):
@@ -857,7 +868,7 @@ def render_pm_view():
               disabled=not is_editing,
           )
 
-          if st.button(
+          if action_button(
               "Đẩy dữ liệu lên Supabase",
               type="primary",
               key=f"pm_semantic_push_{table_key}",
@@ -884,7 +895,7 @@ def render_pm_view():
 
           st.divider()
 
-      if st.button(
+      if action_button(
           "➕ Thêm bảng mới",
           type="primary",
           key="pm_semantic_add_table",
@@ -914,11 +925,11 @@ def render_pm_view():
               height=220,
               key=chunk_text_key,
           )
-          save_new_table = st.form_submit_button(
+          save_new_table = action_form_submit_button(
               "Lưu bảng mới",
               type="primary",
           )
-          cancel_new_table = st.form_submit_button("Hủy")
+          cancel_new_table = action_form_submit_button("Hủy")
 
         components.html(
             """
@@ -1007,7 +1018,7 @@ def render_pm_view():
           index=relationship_files.index(active_relationship_file),
           key="pm_relationship_selected_file",
       )
-      if st.button(
+      if action_button(
           "Áp dụng file này",
           type="primary",
           key="pm_relationship_apply",
@@ -1030,7 +1041,7 @@ def render_pm_view():
           type=["json"],
           key="pm_relationship_upload",
       )
-      if st.button(
+      if action_button(
           "Tải file lên",
           disabled=uploaded_relationship_file is None,
           key="pm_relationship_upload_button",
@@ -1170,7 +1181,7 @@ def render_pm_view():
             key="table_retrieval_match_count",
         )
 
-        submitted = st.form_submit_button(
+        submitted = action_form_submit_button(
             "Lưu cấu hình", type="primary"
         )
       if submitted:
