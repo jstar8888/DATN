@@ -377,7 +377,7 @@ def upsert_table_embedding(payload: TableEmbeddingPayload):
         }
 
         # Sử dụng phương thức upsert có sẵn trong SupabaseService
-        result = db.upsert("table_embeddings", data_to_upsert)
+        result = db.upsert("table_embeddings", data_to_upsert, on_conflict="table_name",)
 
         if not result:
             raise HTTPException(
@@ -409,7 +409,7 @@ def get_table_embeddings_for_frontend():
         records = db.select(
             "table_embeddings",
             columns="table_name, chunk_text",
-            
+            order_by="id"
         )
         return {
             "status": "success",

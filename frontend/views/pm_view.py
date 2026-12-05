@@ -252,18 +252,13 @@ def confirm_complete_project(project_id: str, project_name: str):
         st.error(f"Không thể cập nhật trạng thái dự án: {exc}")
       else:
         st.success("Đã cập nhật dự án thành Hoàn thành.")
-        st.rerun()
+        st.rerun(scope="app")
   with cancel_col:
     if action_button("Hủy", key=f"cancel_complete_project_{project_id}"):
-      st.rerun()
+      st.rerun(scope="app")
 
 
-def render_pm_view():
-  st.title("📈 Giao diện Quản lý Dự án (PM)")
-
-  # ---------------------------------------------------------
-  # Sidebar Navigation: Quản lý menu qua session_state
-  # ---------------------------------------------------------
+def render_pm_navigation():
   st.sidebar.markdown("### 🗂 Chức năng PM")
 
   if "pm_menu" not in st.session_state:
@@ -290,8 +285,13 @@ def render_pm_view():
     ):
       st.session_state.pm_menu = val
 
-  menu = st.session_state.pm_menu
   st.sidebar.markdown("---")
+
+
+@st.fragment
+def render_pm_view():
+  st.title("📈 Giao diện Quản lý Dự án (PM)")
+  menu = st.session_state.pm_menu
 
  # ---------------------------------------------------------
   # 1. Menu: Quản lý Dự án (Kết nối API /projects/statistics & /projects)
@@ -313,7 +313,7 @@ def render_pm_view():
       # Nút chuyển sang form thêm mới dự án
       if action_button("➕ Thêm mới Dự án", type="primary"):
         st.session_state.pm_project_subview = "create"
-        st.rerun()
+        st.rerun(scope="fragment")
 
       st.markdown("")
 
@@ -382,7 +382,7 @@ def render_pm_view():
             st.session_state.selected_pm_project = selected_proj_to_view
             st.session_state.selected_pm_task_id = None
             st.session_state.pm_project_subview = "detail"
-            st.rerun()
+            st.rerun(scope="fragment")
       else:
         st.info("Không có dữ liệu.")
 
@@ -390,7 +390,7 @@ def render_pm_view():
     elif st.session_state.pm_project_subview == "create":
       if action_button("⬅️ Quay lại danh sách Dự án"):
         st.session_state.pm_project_subview = "list"
-        st.rerun()
+        st.rerun(scope="fragment")
 
       st.subheader("➕ Khởi tạo Dự án Mới")
 
@@ -453,7 +453,7 @@ def render_pm_view():
               if res.status_code == 200:
                 st.success("Tạo dự án mới thành công!")
                 st.session_state.pm_project_subview = "list"
-                st.rerun()
+                st.rerun(scope="fragment")
               else:
                 st.error(f"Lỗi: {res.json().get('detail', 'Không xác định')}")
             except Exception as e:
@@ -469,7 +469,7 @@ def render_pm_view():
           st.session_state.selected_pm_project = None
           st.session_state.selected_pm_task_id = None
           st.session_state.pm_project_subview = "list"
-          st.rerun()
+          st.rerun(scope="fragment")
 
       proj_id = st.session_state.selected_pm_project
 
@@ -522,7 +522,7 @@ def render_pm_view():
             key=f"pm_back_to_tasks_{proj_id}",
         ):
           st.session_state.selected_pm_task_id = None
-          st.rerun()
+          st.rerun(scope="fragment")
         try:
           task_response = authenticated_request(
               "GET",
@@ -563,7 +563,7 @@ def render_pm_view():
                     key=f"pm_task_detail_button_{proj_id}_{mgr_id}",
                 ):
                   st.session_state.selected_pm_task_id = selected_group_task_id
-                  st.rerun()
+                  st.rerun(scope="fragment")
               else:
                 st.info("Không có dữ liệu.")
         else:
@@ -605,14 +605,14 @@ def render_pm_view():
         if selected_emp_to_view != "-- Chọn nhân viên --":
           if action_button("Xem Hồ Sơ Nhân Sự Này", type="primary"):
             st.session_state.selected_employee_detail = selected_emp_to_view
-            st.rerun()
+            st.rerun(scope="fragment")
       else:
         st.info("Không có dữ liệu.")
     else:
       emp_id = st.session_state.selected_employee_detail
       if action_button("⬅️ Quay lại danh sách Nhân viên"):
         st.session_state.selected_employee_detail = None
-        st.rerun()
+        st.rerun(scope="fragment")
 
       # Form chọn tháng/năm để xem tổng kết
       col_m, col_y = st.columns(2)
@@ -695,7 +695,7 @@ def render_pm_view():
         with st.spinner("Đang phân tích danh mục dự án..."):
           evaluation_result = _run_portfolio_evaluation()
         st.session_state.portfolio_evaluation_result = evaluation_result
-        st.rerun()
+        st.rerun(scope="fragment")
       except Exception as e:
         st.error(f"Không thể phân tích danh mục dự án: {e}")
 
@@ -883,13 +883,13 @@ def render_pm_view():
                       "chunk_text": edited_chunk,
                   },
               )
-              st.session_state[text_state_key] = edited_chunk
               st.session_state[edit_state_key] = False
-              st.success(
+              st.session_state.pm_semantic_success_message = (
                   save_response.json().get(
                       "message", f"Đã đẩy semantic data của bảng {table_name}."
                   )
               )
+              st.rerun(scope="fragment")
             except Exception as exc:
               st.error(f"Không thể đẩy dữ liệu của bảng {table_name}: {exc}")
 
@@ -904,7 +904,7 @@ def render_pm_view():
         st.session_state.pm_semantic_new_table_form_id = (
             st.session_state.get("pm_semantic_new_table_form_id", 0) + 1
         )
-        st.rerun()
+        st.rerun(scope="fragment")
 
       if st.session_state.get("pm_semantic_adding_table", False):
         form_id = st.session_state.pm_semantic_new_table_form_id
@@ -947,7 +947,7 @@ def render_pm_view():
 
         if cancel_new_table:
           st.session_state.pm_semantic_adding_table = False
-          st.rerun()
+          st.rerun(scope="fragment")
         elif save_new_table:
           normalized_table_name = new_table_name.strip()
           if not normalized_table_name:
@@ -979,7 +979,7 @@ def render_pm_view():
                   normalized_table_name
               )
               st.session_state.pm_semantic_adding_table = False
-              st.rerun()
+              st.rerun(scope="fragment")
             except Exception as exc:
               st.error(
                   f"Không thể thêm semantic data cho bảng "
@@ -1033,7 +1033,7 @@ def render_pm_view():
           st.error(f"Không thể áp dụng file relationship: {exc}")
         else:
           st.success(f"Đã áp dụng file {selected_relationship_file}.")
-          st.rerun()
+          st.rerun(scope="fragment")
 
       st.markdown("#### Thêm file relationship")
       uploaded_relationship_file = st.file_uploader(
@@ -1065,7 +1065,7 @@ def render_pm_view():
               f"Đã thêm file {uploaded_relationship_file.name}. "
               "File chưa được áp dụng."
           )
-          st.rerun()
+          st.rerun(scope="fragment")
 
   # ---------------------------------------------------------
   # 7. Menu: AI Chatbot Toàn hệ thống
@@ -1207,4 +1207,4 @@ def render_pm_view():
             st.error(f"Không thể lưu cấu hình: {exc}")
           else:
             st.success("Đã lưu cấu hình agent và tham số truy xuất.")
-            st.rerun()
+            st.rerun(scope="fragment")

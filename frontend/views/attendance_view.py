@@ -64,13 +64,13 @@ def render_attendance_view(state_prefix: str = ""):
             )
             if action_button("🔄 Thử kiểm tra lại", key=f"{state_prefix}check_again"):
                 del st.session_state[state_key]
-                st.rerun()
+                st.rerun(scope="fragment")
 
         elif current_state == "no_sheet":
             st.error("⚠️ Hôm nay chưa có bảng chấm công trên hệ thống. Vui lòng liên hệ quản lý để khởi tạo!")
             if action_button("🔄 Kiểm tra lại", key=f"{state_prefix}check_again"):
                 del st.session_state[state_key]
-                st.rerun()
+                st.rerun(scope="fragment")
 
         # 2. Trường hợp ĐÃ CÓ SHEET nhưng CHƯA CHECK-IN
         elif current_state == "not_checked_in":
@@ -98,7 +98,7 @@ def render_attendance_view(state_prefix: str = ""):
                     st.session_state[state_key] = "not_checked_out"
                     st.session_state[check_in_key] = now.strftime("%H:%M")
                     st.success("✅ Check-in thành công!")
-                    st.rerun()
+                    st.rerun(scope="fragment")
 
         # 3. Trường hợp ĐÃ CHECK-IN nhưng CHƯA CHECK-OUT
         elif current_state == "not_checked_out":
@@ -127,7 +127,7 @@ def render_attendance_view(state_prefix: str = ""):
                     st.session_state[check_out_key] = now.strftime("%H:%M")
                     st.session_state[state_key] = "completed"
                     st.success("✅ Check-out thành công!")
-                    st.rerun()
+                    st.rerun(scope="fragment")
 
         # 4. Trường hợp ĐÃ HOÀN THÀNH
         elif current_state == "completed":
@@ -138,7 +138,7 @@ def render_attendance_view(state_prefix: str = ""):
                 use_container_width=True
             ):
                 del st.session_state[state_key]
-                st.rerun()
+                st.rerun(scope="fragment")
 
     with col2:
         st.markdown("#### Thông tin chấm công hôm nay")

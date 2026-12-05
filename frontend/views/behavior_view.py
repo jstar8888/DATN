@@ -177,4 +177,4 @@ def render_behavior_view(role: str):
             return
 
         st.success("Đã ghi nhận vi phạm thành công.")
-        st.rerun()
+        st.rerun(scope="fragment")

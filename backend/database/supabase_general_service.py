@@ -96,11 +96,14 @@ class SupabaseService:
         return response.data
 
     def upsert(
-        self, table: str, data: Dict[str, Any] | List[Dict[str, Any]]
-    ) -> List[Dict[str, Any]]:
-        """Thêm mới hoặc cập nhật dữ liệu theo khóa unique/primary key."""
-        response = self._get_client().table(table).upsert(data).execute()
-        return response.data
+    self, table: str, data: Dict[str, Any] | List[Dict[str, Any]], on_conflict: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+        query = self._get_client().table(table)
+        if on_conflict:
+            response = query.upsert(data, on_conflict=on_conflict).execute()
+        else:
+            response = query.upsert(data).execute()
+        return response.data or []
 
     def update(
         self, table: str, data: Dict[str, Any], filters: Dict[str, Any]

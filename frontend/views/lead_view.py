@@ -31,7 +31,7 @@ def _render_request_evaluation(request_key: str):
     st.error(evaluation["error"])
     if action_button("Thử phân tích lại", key="retry_request_evaluation"):
       st.session_state.pop("lead_request_evaluation", None)
-      st.rerun()
+      st.rerun(scope="fragment")
     return
 
   result = evaluation.get("result")
@@ -51,7 +51,7 @@ def _render_request_evaluation(request_key: str):
 
   try:
     response = authenticated_request(
-        "GET", f"{API_AGENT_BASE_URL}/runs/{run_id}"
+        "GET", f"{API_AGENT_BASE_URL}/runs/{run_id}", cache_get=False
     )
     run = response.json()
   except Exception as exc:
@@ -77,12 +77,7 @@ def _render_request_evaluation(request_key: str):
     st.info("⏳ Luồng phân tích đang chạy. Kết quả sẽ tự động cập nhật tại đây.")
 
 
-def render_lead_view():
-  st.title("👨‍💻 Giao diện Trưởng nhóm (Team Lead)")
-
-  # ---------------------------------------------------------
-  # Sidebar Navigation: Quản lý menu qua session_state
-  # ---------------------------------------------------------
+def render_lead_navigation():
   st.sidebar.markdown("### 🗂 Chức năng Team Lead")
 
   if "lead_menu" not in st.session_state:
@@ -104,8 +99,13 @@ def render_lead_view():
     ):
       st.session_state.lead_menu = val
 
-  menu = st.session_state.lead_menu
   st.sidebar.markdown("---")
+
+
+@st.fragment
+def render_lead_view():
+  st.title("👨‍💻 Giao diện Trưởng nhóm (Team Lead)")
+  menu = st.session_state.lead_menu
 
   # ---------------------------------------------------------
   # 1. Menu: Quản lý Dự án & Task (backend resolves the signed-in leader)
@@ -190,7 +190,7 @@ def render_lead_view():
           if action_button("Xem Chi Tiết Dự Án Này", type="primary"):
             st.session_state.selected_project_detail = selected_proj_to_view
             st.session_state.lead_task_subview = "list"
-            st.rerun()
+            st.rerun(scope="fragment")
       else:
         st.info("Không có dữ liệu.")
 
@@ -202,7 +202,7 @@ def render_lead_view():
       if action_button("⬅️ Quay lại danh sách Dự án"):
         st.session_state.selected_project_detail = None
         st.session_state.lead_task_subview = "list"
-        st.rerun()
+        st.rerun(scope="fragment")
 
       try:
         res = authenticated_request(
@@ -233,7 +233,7 @@ def render_lead_view():
         # Nút chuyển sang form tạo mới task
         if action_button("➕ Thêm mới Task", type="primary"):
           st.session_state.lead_task_subview = "create_task"
-          st.rerun()
+          st.rerun(scope="fragment")
 
         st.markdown("")
         tasks = detail_data.get("tasks", [])
@@ -263,14 +263,14 @@ def render_lead_view():
           ):
             st.session_state.selected_lead_task_id = selected_task_id
             st.session_state.lead_task_subview = "task_detail"
-            st.rerun()
+            st.rerun(scope="fragment")
         else:
           st.info("Không có dữ liệu.")
 
       elif st.session_state.lead_task_subview == "create_task":
         if action_button("⬅️ Quay lại danh sách Task"):
           st.session_state.lead_task_subview = "list"
-          st.rerun()
+          st.rerun(scope="fragment")
 
         st.markdown("### ✏️ Tạo mới Task cho Thành viên")
         try:
@@ -347,7 +347,7 @@ def render_lead_view():
                 if res.status_code == 200:
                   st.success("Tạo task mới cho member thành công!")
                   st.session_state.lead_task_subview = "list"
-                  st.rerun()
+                  st.rerun(scope="fragment")
                 else:
                   st.error(f"Lỗi: {res.json().get('detail', 'Không xác định')}")
               except Exception as e:
@@ -358,7 +358,7 @@ def render_lead_view():
       elif st.session_state.lead_task_subview == "task_detail":
         if action_button("⬅️ Quay lại danh sách Task"):
           st.session_state.lead_task_subview = "list"
-          st.rerun()
+          st.rerun(scope="fragment")
 
         task_id = st.session_state.get("selected_lead_task_id")
         if not task_id:
@@ -425,7 +425,7 @@ def render_lead_view():
       if action_button("← Quay lại danh sách", key="back_to_pending_requests"):
         st.session_state.pop("selected_lead_request", None)
         st.session_state.pop("lead_request_evaluation", None)
-        st.rerun()
+        st.rerun(scope="fragment")
 
       st.markdown(f"### Chi tiết đơn {request_label} `#{request_id}`")
       st.json(request_data, expanded=True)
@@ -456,7 +456,7 @@ def render_lead_view():
         st.error(evaluation["error"])
         if action_button("Thử phân tích lại", key="retry_request_evaluation"):
           st.session_state.pop("lead_request_evaluation", None)
-          st.rerun()
+          st.rerun(scope="fragment")
       else:
         _render_request_evaluation(request_key)
 
@@ -477,7 +477,7 @@ def render_lead_view():
             st.session_state["lead_approval_flash"] = "Đã duyệt đơn thành công!"
             st.session_state.pop("selected_lead_request", None)
             st.session_state.pop("lead_request_evaluation", None)
-            st.rerun()
+            st.rerun(scope="fragment")
           except Exception as exc:
             st.error(f"Không thể chấp nhận đơn: {exc}")
       with reject_column:
@@ -491,7 +491,7 @@ def render_lead_view():
             st.session_state["lead_approval_flash"] = "Đã từ chối đơn."
             st.session_state.pop("selected_lead_request", None)
             st.session_state.pop("lead_request_evaluation", None)
-            st.rerun()
+            st.rerun(scope="fragment")
           except Exception as exc:
             st.error(f"Không thể từ chối đơn: {exc}")
     else:
@@ -536,7 +536,7 @@ def render_lead_view():
                   "request": ot,
               }
               st.session_state.pop("lead_request_evaluation", None)
-              st.rerun()
+              st.rerun(scope="fragment")
       else:
         st.info("Không có đơn OT chờ duyệt.")
 
@@ -562,7 +562,7 @@ def render_lead_view():
                   "request": leave,
               }
               st.session_state.pop("lead_request_evaluation", None)
-              st.rerun()
+              st.rerun(scope="fragment")
       else:
         st.info("Không có đơn nghỉ phép chờ duyệt.")
 

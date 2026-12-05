@@ -15,12 +15,7 @@ from views.chatbot_client import render_chatbot
 # Cấu hình URL cơ sở của FastAPI backend
 API_BASE_URL = f"{BACKEND_BASE_URL}/api/member"
 
-def render_member_view():
-    st.title("👤 Giao diện Nhân viên (Member)")
-
-    # ---------------------------------------------------------
-    # Sidebar Navigation: Quản lý menu qua session_state
-    # ---------------------------------------------------------
+def render_member_navigation():
     st.sidebar.markdown("### ️ Chức năng Member")
 
     if "member_menu" not in st.session_state:
@@ -41,8 +36,13 @@ def render_member_view():
         ):
             st.session_state.member_menu = val
 
-    menu = st.session_state.member_menu
     st.sidebar.markdown("---")
+
+
+@st.fragment
+def render_member_view():
+    st.title("👤 Giao diện Nhân viên (Member)")
+    menu = st.session_state.member_menu
 
     # ---------------------------------------------------------
     # 1. Menu: Task của tôi (Backend tự xác định nhân viên từ phiên đăng nhập)
@@ -168,7 +168,7 @@ def render_member_view():
                         )
                         if update_res.status_code == 200:
                             st.success(f"🚀 {update_res.json().get('message')}")
-                            st.rerun()
+                            st.rerun(scope="fragment")
                         else:
                             st.error(f"Lỗi từ server: {update_res.text}")
                     except Exception as e:

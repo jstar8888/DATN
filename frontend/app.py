@@ -5,9 +5,9 @@ from pathlib import Path
 import requests
 import streamlit as st
 from api_client import action_in_progress
-from views.lead_view import render_lead_view
-from views.member_view import render_member_view
-from views.pm_view import render_pm_view
+from views.lead_view import render_lead_navigation, render_lead_view
+from views.member_view import render_member_navigation, render_member_view
+from views.pm_view import render_pm_navigation, render_pm_view
 from ui_actions import action_button, action_form_submit_button
 
 API_BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
@@ -273,8 +273,11 @@ else:
 
     # Điều hướng view tương ứng
     if role == "Member":
+        render_member_navigation()
         render_member_view()
     elif role == "Team Lead":
+        render_lead_navigation()
         render_lead_view()
     else:
+        render_pm_navigation()
         render_pm_view()

@@ -112,7 +112,7 @@ def render_chatbot(
           {"role": "assistant", "content": greeting}
       ]
       st.session_state.pop(history_key, None)
-      st.rerun()
+      st.rerun(scope="fragment")
 
   chat_options = [chat["chat_id"] for chat in chats if chat.get("chat_id")]
   chats_by_id = {chat["chat_id"]: chat for chat in chats}
