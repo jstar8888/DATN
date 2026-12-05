@@ -34,6 +34,31 @@ def _normalize_rpc_query(sql_query: str) -> str:
   return sql_query
 
 
+def _extract_text_content(content: Any) -> str:
+  if isinstance(content, str):
+    return content
+  if isinstance(content, list):
+    text_parts: list[str] = []
+    for block in content:
+      if isinstance(block, str):
+        text_parts.append(block)
+      elif isinstance(block, dict):
+        # Chỉ lấy block text, bỏ qua reasoning / thinking nếu có
+        block_type = block.get("type")
+        if block_type in ("reasoning", "thinking"):
+          continue
+        if block_type == "text" or "text" in block:
+          text_val = block.get("text")
+          if isinstance(text_val, str):
+            text_parts.append(text_val)
+      else:
+        text_attr = getattr(block, "text", None)
+        if isinstance(text_attr, str):
+          text_parts.append(text_attr)
+    return "\n".join(part for part in text_parts if part)
+  return str(content) if content is not None else ""
+
+
 class SQLGraphAgent:
 
   def __init__(
@@ -320,7 +345,11 @@ class SQLGraphAgent:
               HumanMessage(content=input_content),
           ]
       )
-      output = res.content.strip()
+
+      print("TYPE:", type(res.content))
+      print("RAW CONTENT:", res.content)
+      output = _extract_text_content(res.content).strip()
+      
       query_start = re.search(r"(?im)^\s*(?:SELECT|WITH)\b", output)
       if query_start is not None:
         sql_query = output[query_start.start():].strip()

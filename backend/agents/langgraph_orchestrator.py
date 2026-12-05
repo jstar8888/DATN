@@ -367,25 +367,34 @@ def save_history_node(state: HRGraphState) -> dict[str, Any]:
 
   if chat_id and user_id and question and final_answer:
     try:
-      # 1. Lưu câu hỏi của user
-      db.insert("chat_messages", {
-          "user_id": user_id,
-          "chat_id": chat_id,
-          "title": title,
-          "role": "user",
-          "content": question
-      })
-      # 2. Lưu câu trả lời của trợ lý (assistant)
-      db.insert("chat_messages", {
-          "user_id": user_id,
-          "chat_id": chat_id,
-          "title": title,
-          "role": "assistant",
-          "content": final_answer
-      })
+      saved_messages = db.insert("chat_messages", [
+          {
+              "user_id": user_id,
+              "chat_id": chat_id,
+              "title": title,
+              "role": "user",
+              "content": question,
+          },
+          {
+              "user_id": user_id,
+              "chat_id": chat_id,
+              "title": title,
+              "role": "assistant",
+              "content": final_answer,
+          },
+      ])
+      if len(saved_messages) != 2:
+        raise RuntimeError(
+            "Supabase không xác nhận đã lưu đủ hai tin nhắn hội thoại."
+        )
     except Exception:
       logger_exc = logging.getLogger(__name__)
-      logger_exc.exception("Lưu lịch sử chat vào Supabase thất bại cho chat_id=%s", chat_id)
+      logger_exc.exception(
+          "Lưu lịch sử chat vào Supabase thất bại cho chat_id=%s, run_id=%s",
+          chat_id,
+          state.get("run_id"),
+      )
+      raise
 
   return {}
 

@@ -223,8 +223,11 @@ def update_task(task_id: str, task_update: TaskCreate):
         if not result:
             raise HTTPException(status_code=404, detail="Không tìm thấy task hoặc không thể cập nhật")
         return result[0]
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Cập nhật task thất bại (task_id=%s)", task_id)
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 # ==========================================

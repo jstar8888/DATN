@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from database.supabase_general_service import SupabaseService
 from routers.api_authentication import require_role
 from utils.event_bus import global_event_bus
+from utils.langfuse_tracing import build_langfuse_config
 from routers.api_authentication import get_authenticated_employee
 
 router = APIRouter(prefix="/api/agent", tags=["AI Agent"])
@@ -91,6 +92,7 @@ async def _run_request_evaluation(
     result = await asyncio.to_thread(
         evaluation_workflow.invoke,
         {"command": command, "context": context, "run_id": run_id},
+        config=build_langfuse_config("request_evaluation", run_id),
     )
     global_event_bus.publish_event(
         run_id,
@@ -166,6 +168,7 @@ async def _run_all_projects_evaluation(run_id: str) -> None:
     result = await asyncio.to_thread(
         evaluation_workflow.invoke,
         {"context": {}, "run_id": run_id},
+        config=build_langfuse_config("all_projects_evaluation", run_id),
     )
     global_event_bus.publish_event(
         run_id,
@@ -224,6 +227,11 @@ async def _run_chatbot(
             "chat_id": chat_id,
             "user_id": user_id,
         },
+        config=build_langfuse_config(
+            "chatbot",
+            run_id,
+            session_id=chat_id,
+        ),
     )
     global_event_bus.publish_event(
         run_id,
