@@ -117,7 +117,9 @@ def get_project_detail(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
+# ==========================================
+# 3. API lấy chi tiết task và báo cáo tiến độ cho Team Lead
+# ==========================================
 @router.get(
     "/projects/{project_id}/tasks/{task_id}/detail",
     summary="Lấy chi tiết task và báo cáo tiến độ cho Team Lead",
@@ -169,7 +171,7 @@ def get_leader_task_detail(
 
 
 # ==========================================
-# 3. API tạo mới 1 task cho member thực hiện
+# 4. API tạo mới 1 task cho member thực hiện
 # ==========================================
 @router.post("/tasks", summary="Tạo mới 1 task cho member thực hiện", response_model=TaskResponse)
 def create_task(
@@ -212,7 +214,7 @@ def create_task(
 
 
 # ==========================================
-# 4. API chỉnh sửa nội dung 1 task
+# 5. API chỉnh sửa nội dung 1 task
 # ==========================================
 @router.put("/tasks/{task_id}", summary="Chỉnh sửa nội dung 1 task", response_model=TaskResponse)
 def update_task(task_id: str, task_update: TaskCreate):
@@ -231,7 +233,7 @@ def update_task(task_id: str, task_update: TaskCreate):
 
 
 # ==========================================
-# 5. API lấy ra toàn bộ các báo cáo công việc ngày (sort theo ngày)
+# 6. API lấy ra toàn bộ các báo cáo công việc ngày (sort theo ngày)
 # ==========================================
 @router.get("/daily-reports", summary="Lấy ra toàn bộ các báo cáo công việc ngày", response_model=List[DailyWorkReportResponse])
 def get_daily_reports(
@@ -246,7 +248,7 @@ def get_daily_reports(
 
 
 # ==========================================
-# 6. API lấy ra các đơn xin làm ngoài giờ chưa duyệt
+# 7. API lấy ra các đơn xin làm ngoài giờ chưa duyệt
 # ==========================================
 @router.get("/overtime/pending", summary="Lấy ra các đơn xin làm ngoài giờ chưa duyệt", response_model=List[OvertimeResponse])
 def get_pending_overtime(
@@ -270,7 +272,7 @@ def get_pending_overtime(
 
 
 # ==========================================
-# 7. API cập nhật trạng thái cho đơn xin làm ngoài giờ
+# 8. API cập nhật trạng thái cho đơn xin làm ngoài giờ
 # ==========================================
 @router.patch("/overtime/{ot_id}/status", summary="Cập nhật trạng thái cho đơn xin làm ngoài giờ")
 def update_overtime_status(
@@ -296,7 +298,7 @@ def update_overtime_status(
 
 
 # ==========================================
-# 8. API lấy ra các đơn xin nghỉ phép chưa duyệt
+# 9. API lấy ra các đơn xin nghỉ phép chưa duyệt
 # ==========================================
 @router.get("/leave-requests/pending", summary="Lấy ra các đơn xin nghỉ phép chưa duyệt", response_model=List[LeaveRequestResponse])
 def get_pending_leave_requests(
@@ -320,7 +322,7 @@ def get_pending_leave_requests(
 
 
 # ==========================================
-# 9. API cập nhật trạng thái cho đơn xin nghỉ phép
+# 10. API cập nhật trạng thái cho đơn xin nghỉ phép
 # ==========================================
 @router.patch("/leave-requests/{leave_id}/status", summary="Cập nhật trạng thái cho đơn xin nghỉ phép")
 def update_leave_request_status(
@@ -348,7 +350,7 @@ def update_leave_request_status(
 
 
 # ==========================================
-# 10. API lấy ra toàn bộ thành viên do leader quản lý (tên và mã nhân viên) theo vị trí làm việc
+# 11. API lấy ra toàn bộ thành viên do leader quản lý (tên và mã nhân viên) theo vị trí làm việc
 # ==========================================
 @router.get("/me/members", summary="Lấy ra toàn bộ thành viên do leader quản lý")
 def get_leader_members_by_position(
@@ -371,7 +373,9 @@ def get_leader_members_by_position(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
+# ==========================================
+# 12. API thống kê nhân viên do leader quản lý (tổng task, task đang làm, số vi phạm theo tháng)
+# =========================================
 @router.get("/me/task-assignees", summary="Lấy thành viên cùng vị trí với leader")
 def get_leader_task_assignees(
     employee: Dict = Depends(get_authenticated_employee),
@@ -409,7 +413,7 @@ def get_leader_task_assignees(
 
 
 # ==========================================
-# 11. API thống kê nhân viên do leader quản lý (tổng task, task đang làm, số vi phạm theo tháng)
+# 13. API thống kê nhân viên do leader quản lý (tổng task, task đang làm, số vi phạm theo tháng)
 # ==========================================
 @router.get("/me/employee-statistics", summary="Thống kê nhân viên do leader quản lý")
 def get_leader_employee_statistics(

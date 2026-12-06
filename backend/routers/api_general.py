@@ -121,7 +121,7 @@ def record_attendance_to_sheet(
 
 
 # ==========================================
-# 2. API nhận dữ liệu từ Google Sheet để đồng bộ lên Supabase
+# 2. API nhận dữ liệu từ Google Sheet để đồng bộ lên Supabase (không sử dụng nhưng lưu lại để phát triển)
 # ==========================================
 @router.post("/sync-to-supabase", status_code=status.HTTP_200_OK)
 def sync_attendance_to_supabase(payload: SyncAttendancePayload):
@@ -175,7 +175,7 @@ def sync_attendance_to_supabase(payload: SyncAttendancePayload):
 
 
 
-    # ==========================================
+# ==========================================
 # 3. API kiểm tra trạng thái chấm công từ Google Sheet
 # ==========================================
 @router.get("/status", status_code=status.HTTP_200_OK)
@@ -266,7 +266,9 @@ def get_attendance_status(
             detail=f"Không thể lấy trạng thái từ Google Sheet: {str(e)}"
         )
 
-
+# ==========================================
+# 4. API ghi nhận vi phạm của nhân viên (behavior) từ Project Manager hoặc Team Lead
+# ==========================================
 @behavior_router.post("/behaviors", status_code=status.HTTP_201_CREATED)
 def create_behavior(
     payload: BehaviorCreate,

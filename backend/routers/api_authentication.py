@@ -104,7 +104,7 @@ def require_role(*allowed_roles: str):
 
     return check_role
 
-
+## API 1: Đăng nhập và nhận access token
 @router.post("/login")
 def login(payload: LoginRequest):
     try:

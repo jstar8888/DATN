@@ -72,9 +72,10 @@ class AgentModelSettingsPayload(BaseModel):
 class ActiveRelationshipConfigPayload(BaseModel):
     filename: str = Field(..., min_length=1)
 
+# API phục vụ cho PM quản lý các dự án, nhân viên, tài liệu RAG, cấu hình AI agent, và các chức năng liên quan đến quản lý dự án.
 
 # ==========================================
-# 2. API ENDPOINTS CHO PM
+# 1. API lấy danh sách file relationship và file đang áp dụng
 # ==========================================
 
 @router.get(
@@ -91,7 +92,9 @@ def get_table_relationship_configs():
             detail="Không thể đọc danh sách file relationship.",
         ) from exc
 
-
+# ==========================================
+# 2. API upload file relationship và áp dụng
+# ==========================================
 @router.post(
     "/table-relationships",
     summary="Thêm file JSON mô tả relationship giữa các bảng",
@@ -129,7 +132,9 @@ async def upload_table_relationship_config(file: UploadFile = File(...)):
         ) from exc
     return {"files": files}
 
-
+# ==========================================
+# 3. API chọn file relationship duy nhất được áp dụng
+# ==========================================
 @router.put(
     "/table-relationships/active",
     summary="Chọn file relationship duy nhất được áp dụng",
@@ -157,7 +162,9 @@ def update_active_table_relationship_config(
         ) from exc
     return {"active_file": active_filename}
 
-
+# ==========================================
+# 4. API lấy cấu hình model của các AI agent
+# ==========================================
 @router.get("/agent-models", summary="Lấy cấu hình model của các AI agent")
 def read_agent_model_settings():
     try:
@@ -172,7 +179,9 @@ def read_agent_model_settings():
             detail="Không thể đọc cấu hình model agent.",
         ) from exc
 
-
+# ==========================================
+# 5. API cập nhật cấu hình model của các AI agent
+# ==========================================
 @router.put("/agent-models", summary="Cập nhật cấu hình model của các AI agent")
 def save_agent_model_settings(payload: AgentModelSettingsPayload):
     try:
@@ -203,30 +212,12 @@ def save_agent_model_settings(payload: AgentModelSettingsPayload):
     return {"agents": agents, "retrieval": get_retrieval_settings()}
 
 
-# --- 3. AI-Agent Tổng hợp Tiến độ ---
-@router.post(
-    "/ai-agent/analyze-progress",
-    summary="Chạy AI-Agent phân tích rủi ro & tiến độ toàn cục dựa trên task",
-)
-def run_ai_progress_analysis():
-  # Tích hợp logic AI-Agent phân tích tiến độ dựa trên dữ liệu công việc[cite: 1]
-  return {
-      "status": "success",
-      "agent_report": {
-          "active_projects_count": 3,
-          "risk_warnings": (
-              "Dự án 'Phát triển hệ thống HR' đang có dấu hiệu chậm tiến độ ở"
-              " hạng mục tích hợp API."
-          ),
-          "recommendations": (
-              "Đề xuất Team Lead điều phối thêm nhân sự hỗ trợ xử lý dứt điểm"
-              " các Task tồn đọng."
-          ),
-      },
-  }
 
 
-# --- 4. Quản lý Kho tài liệu (RAG) ---
+
+# ==========================================
+# 6. API tải lên và xử lý tài liệu cho RAG
+# ==========================================
 @router.post(
     "/rag/upload-document",
     summary=(
@@ -291,7 +282,9 @@ async def upload_rag_document(
       ),
   }
 
-
+# ==========================================
+# 7. API lấy danh sách tài liệu đã chunk
+# ==========================================
 @router.get(
     "/rag/documents",
     summary="Lấy danh sách tài liệu đã chunk",
@@ -330,7 +323,9 @@ def list_rag_documents():
         detail="Không thể lấy danh sách tài liệu từ Supabase.",
     ) from exc
 
-
+# ==========================================
+# 8. API lấy các chunk của một tài liệu
+# ==========================================
 @router.get(
     "/rag/documents/{document_name}",
     summary="Lấy các chunk của một tài liệu",
@@ -355,7 +350,9 @@ def get_rag_document(document_name: str):
     ) from exc
 
 
-# --- 5. Quản lý Semantic Profile (Text-to-SQL) ---
+# ==========================================
+# 9. API đẩy đoạn embedding và chunk text của bảng từ Frontend lên Supabase
+# ==========================================
 @router.post(
     "/table-embeddings",
     summary="Đẩy đoạn embedding và chunk text của bảng từ Frontend lên Supabase",
@@ -399,7 +396,9 @@ def upsert_table_embedding(payload: TableEmbeddingPayload):
             detail=f"Lỗi hệ thống khi lưu embedding: {str(exc)}",
         ) from exc
 
-
+# ==========================================
+# 10. API lấy danh sách table_name và chunk_text để hiển thị trên Frontend
+# ==========================================
 @router.get(
     "/table-embeddings",
     summary="Lấy danh sách table_name và chunk_text để hiển thị trên Frontend",
@@ -424,28 +423,9 @@ def get_table_embeddings_for_frontend():
         ) from exc
 
 
-# --- 6. AI Chatbot Toàn hệ thống ---
-@router.post(
-    "/ai-chatbot/query",
-    summary="Chatbot Quản trị Cấp cao tích hợp Text-to-SQL & RAG",
-)
-def pm_ai_chatbot(payload: ChatRequestPayload):
-  user_prompt = payload.prompt
-  # Xử lý phân nhánh câu hỏi: RAG cho chính sách / Text-to-SQL cho dữ liệu nghiệp vụ[cite: 1]
-
-  response_content = (
-      f"🤖 **[AI Chatbot Response]**: Hệ thống đã xử lý câu hỏi *"
-      f'"{user_prompt}"* thành công thông qua mô hình RAG kết hợp Text-to-SQL.'
-  )
-
-  return {
-      "status": "success",
-      "session_id": payload.session_id,
-      "user_prompt": user_prompt,
-      "response": response_content,
-  }
 
 
+# API phục vụ cho PM quản lý các dự án, nhân viên, tài liệu RAG, cấu hình AI agent, và các chức năng liên quan đến quản lý dự án.
 
 # ==========================================
 # 1. API lấy ra toàn bộ dự án của doanh nghiệp và thống kê trạng thái
@@ -571,7 +551,9 @@ def get_project_comprehensive_detail(project_id: str = Path(..., description="M�
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
+# ==========================================
+# 3. API lấy thông tin chi tiết task
+# ==========================================
 @router.get("/projects/{project_id}/tasks/{task_id}/detail")
 def get_project_task_detail(
     project_id: str = Path(..., description="Mã dự án"),
@@ -615,7 +597,7 @@ def get_project_task_detail(
 
 
 # ==========================================
-# 3. API chỉnh sửa thông tin dự án
+# 4. API chỉnh sửa thông tin dự án
 # ==========================================
 @router.put("/projects/{project_id}", response_model=ProjectResponse)
 def update_project(
@@ -642,7 +624,7 @@ def update_project(
 
 
 # ==========================================
-# 4. API lấy ra toàn bộ nhân viên trong doanh nghiệp
+# 5. API lấy ra toàn bộ nhân viên trong doanh nghiệp
 # ==========================================
 @router.get("/employees", response_model=List[EmployeeResponse])
 def get_all_employees():
@@ -655,7 +637,9 @@ def get_all_employees():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
+# ==========================================
+# 6. API lấy tổng kết hàng tháng của nhân viên
+# ==========================================
 @router.get("/employees/{employee_id}/monthly-summary")
 def get_employee_monthly_summary(
     employee_id: str = Path(..., description="Mã nhân viên"),

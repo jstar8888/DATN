@@ -124,7 +124,7 @@ async def _run_request_evaluation(
         agent="orchestrator",
     )
 
-
+# API 1: Bắt đầu đánh giá đơn OT hoặc nghỉ phép
 @router.post(
     "/request-evaluations",
     status_code=status.HTTP_202_ACCEPTED,
@@ -191,7 +191,7 @@ async def _run_all_projects_evaluation(run_id: str) -> None:
         agent="orchestrator",
     )
 
-
+# API 2: Bắt đầu đánh giá toàn bộ danh mục dự án
 @router.post(
     "/all-projects-evaluations",
     status_code=status.HTTP_202_ACCEPTED,
@@ -256,7 +256,7 @@ async def _run_chatbot(
         {"message": error_message},
         agent="orchestrator",
     )
-
+# API 3: Bắt đầu xử lý câu hỏi qua chatbot AI
 
 @router.post(
     "/chatbot",
@@ -289,12 +289,12 @@ async def chatbot(
   task.add_done_callback(_run_tasks.discard)
   return {"status": "running", "run_id": run_id}
 
-
+# API 4: Lấy danh sách các lần chạy chatbot
 @router.get("/runs", summary="Lấy danh sách các lần chạy chatbot")
 def list_chatbot_runs():
   return {"runs": global_event_bus.get_runs()}
 
-
+# API 5: Lấy thông tin chi tiết của một lần chạy chatbot
 @router.get("/events", summary="Nhận sự kiện chatbot theo luồng SSE")
 async def stream_chatbot_events(
     request: Request,
@@ -373,7 +373,7 @@ async def stream_chatbot_events(
       },
   )
 
-
+# API 6: Lấy log và kết quả của một lần chạy chatbot
 @router.get("/runs/{run_id}", summary="Lấy log và kết quả của một lần chạy")
 def get_chatbot_run(run_id: str):
   events = global_event_bus.get_events(run_id)
@@ -405,9 +405,7 @@ def get_chatbot_run(run_id: str):
 
 from fastapi import Path
 
-# ==========================================
-# API 1: Lấy lịch sử trò chuyện theo chat_id
-# ==========================================
+# API 7: Lấy danh sách các lần chạy chatbot theo trạng thái
 @router.get("/chats", summary="Lấy danh sách các phiên chat của người dùng")
 def list_chat_history(
     employee: dict[str, Any] = Depends(get_authenticated_employee),
@@ -468,6 +466,7 @@ def list_chat_history(
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+# API 8: Lấy lịch sử tin nhắn của một phiên chat cụ thể
 @router.get("/chats/{chat_id}/history", summary="Lấy lịch sử tin nhắn của một phiên chat")
 def get_chat_history(
     chat_id: str = Path(..., description="Mã phiên hội thoại (chat_id)"),
@@ -510,9 +509,9 @@ def get_chat_history(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# ==========================================
-# API 2: Gửi / Lưu một tin nhắn mới vào phiên chat
-# ==========================================
+
+# API 9: Gửi / Lưu một tin nhắn mới vào phiên chat
+
 class ChatMessageCreate(BaseModel):
     chat_id: str = Field(..., min_length=1, description="Mã phiên hội thoại")
     title: str | None = Field(default=None, description="Tiêu đề phiên hội thoại")
