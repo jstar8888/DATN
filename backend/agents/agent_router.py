@@ -1,6 +1,6 @@
 
 import json
-from typing import Any
+from typing import Any, Mapping
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from agents.configurable_llm import ConfigurableChatModel
@@ -19,16 +19,32 @@ class RouterAgent:
         )
 
     def route(
-        self, user_question: str, run_id: str | None = None, semantic_context: str | None = None
+        self,
+        user_question: str,
+        run_id: str | None = None,
+        semantic_context: str | None = None,
+        current_user: Mapping[str, Any] | None = None,
     ) -> dict[str, str]:
         
         # Lấy ngữ cảnh hệ thống và ranh giới nghiệp vụ từ Guardrail
         base_context = semantic_context or HRSemanticScopeDefinition.get_semantic_system_prompt_context()
+        current_user_context = (
+            json.dumps(dict(current_user), ensure_ascii=False)
+            if current_user
+            else "Không có thông tin người dùng hiện tại."
+        )
 
         prompt = f"""
 /no_think
 
 {base_context}
+
+Người dùng hiện tại (ngữ cảnh đáng tin cậy từ backend):
+{current_user_context}
+
+Khi phân loại câu hỏi, phân biệt yêu cầu tra cứu thông tin của chính người dùng
+với yêu cầu về người khác. Nếu câu hỏi vượt quá phạm vi vai trò của người dùng,
+chọn UNAUTHORIZE; Project Manager được phép tra cứu mọi cấp độ.
 
 Bạn là bộ định tuyến câu hỏi (Router Agent) cho hệ thống nhân sự.
 Nhiệm vụ duy nhất của bạn là phân tích câu hỏi theo phạm vi nghiệp vụ ở trên và phân loại vào một trong các nhánh:
@@ -37,6 +53,7 @@ Nhiệm vụ duy nhất của bạn là phân tích câu hỏi theo phạm vi ng
 - RAG: Khi câu hỏi yêu cầu tra cứu quy định, nội quy, chính sách, hướng dẫn công việc từ tài liệu công ty.
 - HYBRID: Khi câu hỏi đòi hỏi kết hợp đồng thời cả dữ liệu thực tế từ database (SQL) và quy định/chính sách từ tài liệu (RAG) để đối chiếu, đánh giá.
 - OUT_OF_SCOPE: Khi câu hỏi không thuộc phạm vi nghiệp vụ nội bộ doanh nghiệp được mô tả trong ngữ cảnh hệ thống.
+- UNAUTHORIZE: Khi câu hỏi thuộc nghiệp vụ nội bộ nhưng người dùng không có quyền tra cứu theo system_level/position của mình.
 
 ==================================================
 QUY TẮC ĐẦU RA:
@@ -44,6 +61,7 @@ QUY TẮC ĐẦU RA:
 - Nếu chọn SQL, chỉ trả về chữ: SQL
 - Nếu chọn RAG, chỉ trả về chữ: RAG
 - Nếu chọn OUT_OF_SCOPE, chỉ trả về chữ: OUT_OF_SCOPE
+- Nếu chọn UNAUTHORIZE, chỉ trả về chữ: UNAUTHORIZE
 - Nếu chọn HYBRID, phải trả về một JSON hợp lệ duy nhất với định dạng:
 {{
   "intent": "HYBRID",
@@ -89,6 +107,14 @@ Không sử dụng Markdown, không giải thích bên ngoài định dạng đ�
                     "final_answer": (
                         "Xin lỗi, tôi là chatbot nội bộ doanh nghiệp nên "
                         "không thể trả lời câu hỏi này."
+                    ),
+                }
+            elif intent == "UNAUTHORIZE":
+                result = {
+                    "intent": "UNAUTHORIZE",
+                    "final_answer": (
+                        "Bạn không có quyền tra cứu thông tin này theo "
+                        "vai trò hiện tại."
                     ),
                 }
             else:

@@ -214,7 +214,11 @@ async def start_all_projects_evaluation():
 
 
 async def _run_chatbot(
-    run_id: str, question: str, chat_id: str, user_id: str
+    run_id: str,
+    question: str,
+    chat_id: str,
+    user_id: str,
+    current_user: dict[str, Any],
 ):
   try:
     from agents.langgraph_orchestrator import app as chatbot_workflow
@@ -226,6 +230,7 @@ async def _run_chatbot(
             "run_id": run_id,
             "chat_id": chat_id,
             "user_id": user_id,
+            "current_user": current_user,
         },
         config=build_langfuse_config(
             "chatbot",
@@ -283,7 +288,18 @@ async def chatbot(
       agent="orchestrator",
   )
   task = asyncio.create_task(
-      _run_chatbot(run_id, payload.question, payload.chat_id, user_id)
+      _run_chatbot(
+          run_id,
+          payload.question,
+          payload.chat_id,
+          user_id,
+          {
+              "id": user_id,
+              "name": employee.get("employee_name"),
+              "position": employee.get("position"),
+              "system_level": employee.get("system_level"),
+          },
+      )
   )
   _run_tasks.add(task)
   task.add_done_callback(_run_tasks.discard)

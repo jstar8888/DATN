@@ -37,6 +37,7 @@ class HRGraphState(TypedDict, total=False):
   chat_id: str           # Mã phiên hội thoại
   title: str             # Tiêu đề phiên hội thoại
   user_id: str           # Mã nhân viên/người dùng
+  current_user: dict[str, Any]
   run_id: str
   intent: str
   sql_question: str
@@ -123,7 +124,10 @@ def query_rewriter_node(state: HRGraphState) -> dict[str, Any]:
   return {"clean_question": clean_question, "title": title}
 
 
-def guardrail_node(state: HRGraphState):
+def guardrail_node(
+    state: HRGraphState,
+    event_step: str = "guardrail",
+) -> dict[str, Any]:
   run_id = state.get("run_id")
   # Sử dụng clean_question để kiểm tra guardrail thay vì câu hỏi thô
   working_state = {**state, "question": state.get("clean_question", state["question"])}
@@ -131,7 +135,7 @@ def guardrail_node(state: HRGraphState):
   if run_id:
     global_event_bus.publish_event(
         run_id,
-        "guardrail",
+        event_step,
         "started",
         {"message": "Đang kiểm tra an toàn và phạm vi câu hỏi."},
         agent="guardrails",
@@ -142,7 +146,7 @@ def guardrail_node(state: HRGraphState):
     if run_id:
       global_event_bus.publish_event(
           run_id,
-          "guardrail",
+          event_step,
           "failed",
           {"message": "Không thể kiểm tra an toàn câu hỏi."},
           agent="guardrails",
@@ -160,7 +164,7 @@ def guardrail_node(state: HRGraphState):
   if run_id:
     global_event_bus.publish_event(
         run_id,
-        "guardrail",
+        event_step,
         "completed",
         {
             "action": action,
@@ -171,6 +175,10 @@ def guardrail_node(state: HRGraphState):
         agent="guardrails",
     )
   return result
+
+
+def rewritten_guardrail_node(state: HRGraphState) -> dict[str, Any]:
+  return guardrail_node(state, event_step="rewritten_input_guardrail")
 
 
 def output_guardrail_node(state: HRGraphState) -> dict[str, Any]:
@@ -218,8 +226,9 @@ def router_node(state: HRGraphState) -> dict[str, Any]:
       target_question,
       run_id=state.get("run_id"),
       semantic_context=state.get("semantic_system_context"),
+      current_user=state.get("current_user"),
   )
-  if result["intent"] == "OUT_OF_SCOPE":
+  if result["intent"] in {"OUT_OF_SCOPE", "UNAUTHORIZE"}:
     result["raw_data"] = []
   return result
 
@@ -235,7 +244,11 @@ def sql_node(state: HRGraphState):
   )
   try:
     target_q = state.get("sql_question", state.get("clean_question", state["question"]))
-    result = sql_expert.process(target_q, run_id=run_id)
+    result = sql_expert.process(
+        target_q,
+        run_id=run_id,
+        current_user=state.get("current_user"),
+    )
     sql_query = result["sql_query"]
     if sql_query == "-- INSUFFICIENT_SCHEMA":
       message = (
@@ -405,6 +418,7 @@ workflow = StateGraph(HRGraphState)
 # Thêm các Node vào đồ thị
 workflow.add_node("query_rewriter", query_rewriter_node) # Node mới đầu tiên
 workflow.add_node("input_guardrail", guardrail_node)
+workflow.add_node("rewritten_input_guardrail", rewritten_guardrail_node)
 workflow.add_node("output_guardrail", output_guardrail_node)
 workflow.add_node("router", router_node)
 workflow.add_node("sql_processor", sql_node)
@@ -412,12 +426,12 @@ workflow.add_node("rag_processor", rag_node)
 workflow.add_node("synthesizer", synthesizer_node)
 workflow.add_node("save_history", save_history_node)       # Node mới cuối cùng
 
-# Thiết lập điểm bắt đầu đi từ query_rewriter
-workflow.set_entry_point("query_rewriter")
+# Guardrail kiểm tra câu hỏi thô trước khi biên dịch lại theo lịch sử.
+workflow.set_entry_point("input_guardrail")
 
 
 def decide_next_step(state: HRGraphState):
-  if state["intent"] == "OUT_OF_SCOPE":
+  if state["intent"] in {"OUT_OF_SCOPE", "UNAUTHORIZE"}:
     selected_nodes = []
   elif state["intent"] == "SQL":
     selected_nodes = ["sql_processor"]
@@ -436,7 +450,7 @@ def decide_next_step(state: HRGraphState):
       },
       agent="router",
   )
-  if state["intent"] == "OUT_OF_SCOPE":
+  if state["intent"] in {"OUT_OF_SCOPE", "UNAUTHORIZE"}:
     return "output_guardrail"
   return selected_nodes if state["intent"] == "HYBRID" else selected_nodes[0]
 
@@ -448,10 +462,20 @@ def decide_after_sql(state: HRGraphState):
 
 
 # Thiết lập các luồng cạnh (Edges)
-workflow.add_edge("query_rewriter", "input_guardrail")
+workflow.add_edge("query_rewriter", "rewritten_input_guardrail")
 
 workflow.add_conditional_edges(
     "input_guardrail",
+    route_after_input_guardrail,
+    {
+        "router": "query_rewriter",
+        "stop": "output_guardrail",
+        "review": "output_guardrail",
+    },
+)
+
+workflow.add_conditional_edges(
+    "rewritten_input_guardrail",
     route_after_input_guardrail,
     {
         "router": "router",

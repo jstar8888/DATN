@@ -1,6 +1,6 @@
 import json
 import re
-from typing import Any
+from typing import Any, Mapping
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from agents.configurable_llm import ConfigurableChatModel
@@ -109,7 +109,12 @@ class SQLGraphAgent:
       )
     return semantic_context
 
-  def process(self, user_question: str, run_id: str | None = None) -> dict:
+  def process(
+      self,
+      user_question: str,
+      run_id: str | None = None,
+      current_user: Mapping[str, Any] | None = None,
+  ) -> dict:
     from services.graph_path_resolver import GraphPathResolver
     from services.table_relationship_config import (
         get_active_relationship_config_path,
@@ -208,10 +213,27 @@ class SQLGraphAgent:
       )
 
     # 3. Sinh SQL bằng LLM
+    current_user_context = (
+        json.dumps(dict(current_user), ensure_ascii=False)
+        if current_user
+        else "Không có thông tin người dùng hiện tại."
+    )
     prompt = (
     "Bạn là chuyên gia Text-to-SQL PostgreSQL, chịu trách nhiệm "
     "chuyển câu hỏi tiếng Việt thành truy vấn SQL chính xác về "
     "nghiệp vụ, đúng schema và nhất quán về cấu trúc.\n\n"
+
+    "NGƯỜI DÙNG HIỆN TẠI (ngữ cảnh đáng tin cậy từ backend):\n"
+    f"{current_user_context}\n\n"
+    "PHẠM VI TRUY CẬP:\n"
+    "- Với câu hỏi nói về chính người dùng (tôi, mình, của tôi), lọc "
+    "đúng employee_id theo id trong ngữ cảnh người dùng.\n"
+    "- Member chỉ được truy vấn dữ liệu của chính mình.\n"
+    "- Team Lead chỉ được truy vấn dữ liệu của chính mình và Member có "
+    "cùng position với mình.\n"
+    "- Project Manager được truy vấn dữ liệu của mọi cấp độ.\n"
+    "- Không suy đoán hoặc bỏ qua các giới hạn trên; nếu câu hỏi vượt "
+    "phạm vi, trả về '-- NEEDS_CLARIFICATION'.\n\n"
 
     "I. NGUỒN THÔNG TIN\n"
     "- Semantic chunks từ Supabase là nguồn xác định ý nghĩa bảng, cột, grain, "

@@ -48,7 +48,7 @@
         {
           "name": "system_level",
           "type": "categorical",
-          "description": "Cấp độ/quyền hệ thống, ví dụ PM, Team Lead hoặc Member.",
+          "description": "Cấp độ/quyền hệ thống: PM, Team Lead hoặc Member.",
           "semantic_role": "attribute"
         }
       ]
@@ -101,7 +101,7 @@
         {
           "name": "status",
           "type": "categorical",
-          "description": "Trạng thái hiện tại của dự án.",
+          "description": "Trạng thái hiện tại của dự án: Mới, Đang thực hiện, Hoàn thành ",
           "semantic_role": "attribute"
         },
         {
@@ -206,7 +206,7 @@
         {
           "name": "category",
           "type": "categorical",
-          "description": "Hạng mục chuyên môn, ví dụ BA, DE, DEV hoặc TEST.",
+          "description": "Hạng mục chuyên môn: Developer, Tester, Business Analyst",
           "semantic_role": "attribute"
         },
         {
@@ -254,7 +254,7 @@
         {
           "name": "status",
           "type": "categorical",
-          "description": "Trạng thái hiện tại của Task.",
+          "description": "Trạng thái hiện tại của Task: Mới, Đang thực hiện, Hoàn thành",
           "semantic_role": "attribute"
         },
         {
@@ -313,7 +313,7 @@
         {
           "name": "status",
           "type": "categorical",
-          "description": "Trạng thái chấm công.",
+          "description": "Trạng thái làm việc trong ngày: 1 ngày công, Nửa ngày công, Không tính công",
           "semantic_role": "attribute"
         },
         {
@@ -397,7 +397,7 @@
         {
           "name": "status",
           "type": "categorical",
-          "description": "Trạng thái OT: chờ duyệt, đã duyệt hoặc từ chối.",
+          "description": "Trạng thái OT: Chờ duyệt, Đã duyệt hoặc Từ chối.",
           "semantic_role": "attribute"
         },
         {
@@ -467,7 +467,7 @@
         {
           "name": "status",
           "type": "categorical",
-          "description": "Trạng thái nghỉ phép: chờ duyệt, đã duyệt hoặc từ chối.",
+          "description": "Trạng thái nghỉ phép: Chờ duyệt, Đã duyệt hoặc Từ chối.",
           "semantic_role": "attribute"
         },
         {
@@ -515,7 +515,7 @@
         {
           "name": "behavior_type",
           "type": "categorical",
-          "description": "Loại hành vi/lỗi, ví dụ đi muộn, vi phạm nội quy hoặc chậm Task.",
+          "description": "Loại hành vi/lỗi: Lỗi nội quy, Lỗi nhiệm vụ, Lỗi trách nhiệm",
           "semantic_role": "attribute"
         },
         {

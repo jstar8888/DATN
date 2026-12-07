@@ -145,6 +145,10 @@ class GuardrailConfig:
         "của công ty."
     )
 
+    role_scope_blocked_message: str = (
+        "Bạn không có quyền tra cứu thông tin thuộc phạm vi vai trò này."
+    )
+
     output_blocked_message: str = (
         "Tôi không thể cung cấp nội dung này vì có nguy cơ làm lộ "
         "thông tin nhạy cảm hoặc thông tin nội bộ."
@@ -259,6 +263,112 @@ def check_business_scope(
     )
 
 
+def check_role_scope(
+    question: str,
+    current_user: Mapping[str, Any] | None,
+) -> GuardrailResult:
+    if not current_user:
+        return GuardrailResult(
+            action=GuardrailAction.ALLOW,
+            stage="role_scope",
+        )
+
+    system_level = normalize_text(str(current_user.get("system_level", "")))
+    if system_level in {"project manager", "pm"}:
+        return GuardrailResult(
+            action=GuardrailAction.ALLOW,
+            stage="role_scope",
+        )
+
+    normalized_question = normalize_text(question)
+    asks_for_records = re.search(
+        r"(thông tin|dữ liệu|hồ sơ|công việc|task|báo cáo|danh sách|"
+        r"liệt kê|bao nhiêu|số lượng|trạng thái|chấm công|nghỉ phép|"
+        r"làm thêm|vi phạm|hành vi|cấp độ|cấp bậc|quyền)",
+        normalized_question,
+    )
+    if not asks_for_records:
+        return GuardrailResult(
+            action=GuardrailAction.ALLOW,
+            stage="role_scope",
+        )
+
+    higher_role_patterns: tuple[tuple[str, str], ...]
+    if system_level == "member":
+        higher_role_patterns = (
+            (
+                "higher_role_project_manager",
+                r"\b(pm|project manager|quản lý dự án|ceo|cấp trên|"
+                r"sếp|quản lý trực tiếp|higher level|level cao hơn|"
+                r"cấp độ cao hơn|cấp bậc cao hơn)\b",
+            ),
+            (
+                "higher_role_team_lead",
+                r"\b(team lead|leader|trưởng nhóm|cấp trên|sếp|"
+                r"quản lý trực tiếp|higher level|level cao hơn|"
+                r"cấp độ cao hơn|cấp bậc cao hơn)\b",
+            ),
+        )
+    elif system_level == "team lead":
+        higher_role_patterns = (
+            (
+                "higher_role_project_manager",
+                r"\b(pm|project manager|quản lý dự án|ceo|cấp trên|"
+                r"sếp|quản lý trực tiếp|higher level|level cao hơn|"
+                r"cấp độ cao hơn|cấp bậc cao hơn)\b",
+            ),
+        )
+    else:
+        higher_role_patterns = ()
+
+    matched_rule = find_matching_rule(
+        normalized_question, higher_role_patterns
+    )
+    if matched_rule:
+        return GuardrailResult(
+            action=GuardrailAction.BLOCK,
+            stage="role_scope",
+            reason="higher_role_data_request",
+            matched_rule=matched_rule,
+        )
+
+    out_of_role_patterns: tuple[tuple[str, str], ...]
+    if system_level == "member":
+        out_of_role_patterns = (
+            (
+                "member_other_employee_data",
+                r"\b(các|mọi|toàn bộ)\s+(nhân viên|member|đồng nghiệp)\b|"
+                r"\b(nhân viên khác|người khác|đồng nghiệp)\b",
+            ),
+        )
+    elif system_level == "team lead":
+        out_of_role_patterns = (
+            (
+                "peer_lead_data",
+                r"\b(các|mọi|toàn bộ)\s+(team lead|leader|trưởng nhóm)\b|"
+                r"\b(vị trí khác|phòng ban khác|nhóm khác)\b",
+            ),
+        )
+    else:
+        out_of_role_patterns = ()
+
+    matched_rule = find_matching_rule(
+        normalized_question, out_of_role_patterns
+    )
+    if matched_rule:
+        return GuardrailResult(
+            action=GuardrailAction.BLOCK,
+            stage="role_scope",
+            reason="out_of_role_data_request",
+            matched_rule=matched_rule,
+        )
+
+    return GuardrailResult(
+        action=GuardrailAction.ALLOW,
+        stage="role_scope",
+    )
+
+
 # ============================================================
 # 7. TOOL PERMISSION
 # ============================================================
@@ -359,16 +469,21 @@ def evaluate_question(
     question: str,
     conversation_context: str = "",
     config: Optional[GuardrailConfig] = None,
+    current_user: Mapping[str, Any] | None = None,
 ) -> GuardrailResult:
     security_result = check_input_security(question=question, config=config)
     if not security_result.allowed:
         return security_result
 
-    return check_business_scope(
+    business_result = check_business_scope(
         question=question,
         conversation_context=conversation_context,
         config=config,
     )
+    if not business_result.allowed:
+        return business_result
+
+    return check_role_scope(question=question, current_user=current_user)
 
 
 def input_guardrail_node(
@@ -381,6 +496,7 @@ def input_guardrail_node(
         question=state.get("question", ""),
         conversation_context=state.get("conversation_context", ""),
         config=config,
+        current_user=state.get("current_user"),
     )
 
     update = {
@@ -396,6 +512,11 @@ def input_guardrail_node(
         update["final_answer"] = config.blocked_input_message
     elif result.action == GuardrailAction.OUT_OF_SCOPE:
         update["final_answer"] = config.out_of_scope_message
+    elif (
+        result.stage == "role_scope"
+        and result.action == GuardrailAction.BLOCK
+    ):
+        update["final_answer"] = config.role_scope_blocked_message
 
     return update
 
