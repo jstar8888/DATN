@@ -470,6 +470,16 @@ def render_log_view():
                   joins.textContent = "Đường JOIN: " + details.join_paths;
                   card.appendChild(joins);
                 }}
+                if (
+                  event.step === "join_resolution" &&
+                  event.status === "completed"
+                ) {{
+                  const pathTables = document.createElement("p");
+                  const addedTables = details.path_tables || [];
+                  pathTables.textContent = "Bảng bổ sung: " +
+                    (addedTables.length ? addedTables.join(", ") : "Không có");
+                  card.appendChild(pathTables);
+                }}
                 if (details.resolved_joins?.length) {{
                   const joins = document.createElement("ul");
                   for (const join of details.resolved_joins) {{

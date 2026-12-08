@@ -207,6 +207,7 @@ class SQLGraphAgent:
           "completed",
           {
               "join_paths": join_blueprint["graph_traversal_steps"],
+              "path_tables": join_blueprint["path_tables"],
               "resolved_joins": join_blueprint["resolved_joins"],
           },
           agent="sql_expert",

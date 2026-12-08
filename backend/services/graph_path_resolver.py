@@ -60,7 +60,7 @@ class GraphPathResolver:
     resolved_joins = []
     explanations = []
     expanded_tables = list(candidate_tables)
-
+    seen_edge_keys = set()
     # SỬ DỤNG COMBINATIONS: Xét mọi cặp bảng có thể có trong danh sách candidate, 
     # bất kể thứ tự đứng trước hay sau (ví dụ: task và employee sẽ luôn được xét trực tiếp với nhau).
     for source_table, target_table in itertools.combinations(candidate_tables, 2):
@@ -75,7 +75,7 @@ class GraphPathResolver:
         for table_name in path:
           if table_name not in expanded_tables:
             expanded_tables.append(table_name)
-        self._extract_edges_from_path(path, resolved_joins, explanations)
+        self._extract_edges_from_path(path, resolved_joins, explanations, seen_edge_keys)
       except nx.NetworkXNoPath:
         explanations.append(
             f"Không tìm thấy đường nối giữa {source_table} và {target_table}"
@@ -92,10 +92,10 @@ class GraphPathResolver:
             if table_name not in candidate_tables
         ],
         "resolved_joins": resolved_joins,
-        "graph_traversal_steps": "\n\n".join(explanations),
+        "graph_traversal_steps": "\n".join(explanations),
     }
 
-  def _extract_edges_from_path(self, path: list, resolved_joins: list, explanations: list):
+  def _extract_edges_from_path(self, path: list, resolved_joins: list, explanations: list, seen_edge_keys: set):
     """Hàm phụ trợ trích xuất thông tin chi tiết các cạnh JOIN từ một path tìm được."""
     for i in range(len(path) - 1):
       u = path[i]
@@ -126,6 +126,16 @@ class GraphPathResolver:
             if reversed_columns
             else edge_data["to_column"]
         )
+
+        edge_key = (
+            frozenset({u, v}),
+            frozenset({left_column, right_column}),
+            edge_data["label"],
+        )
+        if edge_key in seen_edge_keys:
+          continue
+        seen_edge_keys.add(edge_key)
+
         join_info = {
             "left_table": u,
             "right_table": v,
