@@ -369,8 +369,7 @@ class SQLGraphAgent:
           ]
       )
 
-      print("TYPE:", type(res.content))
-      print("RAW CONTENT:", res.content)
+
       output = _extract_text_content(res.content).strip()
       
       query_start = re.search(r"(?im)^\s*(?:SELECT|WITH)\b", output)

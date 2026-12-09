@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Lock
 from typing import Any
@@ -8,9 +9,11 @@ from typing import Any
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
 from langchain_groq import ChatGroq
+from langchain_core.messages import SystemMessage, convert_to_messages
 
 
 logger = logging.getLogger(__name__)
+PROMPT_TIMEZONE = timezone(timedelta(hours=7))
 MODEL_CONFIG_PATH = (
     Path(__file__).resolve().parents[1] / "config" / "agent_models.json"
 )
@@ -297,4 +300,18 @@ class ConfigurableChatModel:
                     )
                 self._models[model_key] = model
 
-        return model.invoke(messages, **kwargs)
+        if self.agent_id == "query_rewriter" and provider == "ollama":
+            return model.invoke(messages, **kwargs)
+
+        current_datetime = datetime.now(PROMPT_TIMEZONE).isoformat(
+            sep=" ", timespec="seconds"
+        )
+        time_context = SystemMessage(
+            content=(
+                f"Thời gian hiện tại: {current_datetime} "
+                "(múi giờ Việt Nam, UTC+07:00). Hãy dùng mốc này khi diễn giải "
+                "các yêu cầu về thời gian và không tự đoán thời điểm hiện tại."
+            )
+        )
+        messages_with_time = [time_context, *convert_to_messages(messages)]
+        return model.invoke(messages_with_time, **kwargs)

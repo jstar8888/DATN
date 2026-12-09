@@ -58,6 +58,7 @@ class SupabaseService:
         table: str,
         columns: str = "*",
         filters: Optional[Dict[str, Any]] = None,
+        gte_filters: Optional[Dict[str, Any]] = None,
         order_by: Optional[str] = None,
         desc: bool = False,
         limit: Optional[int] = None,
@@ -66,7 +67,8 @@ class SupabaseService:
 
         :param table: Tên bảng (vd: 'projects', 'tasks') :param columns: Các cột
         cần lấy, mặc định '*' :param filters: Dictionary điều kiện lọc {'status':
-        'Đang làm', 'id': 1} :param order_by: Tên cột muốn sắp xếp :param desc:
+        'Đang làm', 'id': 1} :param gte_filters: Dictionary điều kiện lọc '>='
+        :param order_by: Tên cột muốn sắp xếp :param desc:
         True nếu muốn giảm dần (descending) :param limit: Giới hạn số lượng bản
         ghi trả về
         """
@@ -76,6 +78,11 @@ class SupabaseService:
         if filters:
             for key, value in filters.items():
                 query = query.eq(key, value)
+
+        # Xử lý điều kiện lọc GTE (Greater Than or Equal)
+        if gte_filters:
+            for key, value in gte_filters.items():
+                query = query.gte(key, value)
 
         # Xử lý sắp xếp (Ordering)
         if order_by:
